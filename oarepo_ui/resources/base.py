@@ -9,7 +9,7 @@ import inspect
 import logging
 from collections.abc import Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Self, override
+from typing import TYPE_CHECKING, Any, ClassVar, Self, override
 
 from flask_resources import (
     Resource,
@@ -17,7 +17,7 @@ from flask_resources import (
 from flask_resources.config import resolve_from_conf
 from flask_resources.context import ResourceRequestCtx
 from flask_resources.parsers import MultiDictSchema
-from marshmallow import Schema
+from marshmallow import Schema, ValidationError
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
@@ -29,6 +29,11 @@ if TYPE_CHECKING:
     from .components import UIResourceComponent
 
 log = logging.getLogger("oarepo_ui.resources")
+
+
+def invalid_request_parameter(_error: ValidationError) -> tuple[str, int, dict[str, str]]:
+    """Return a 400 response for invalid request parameters."""
+    return "Bad Request: invalid request parameter.", 400, {"Content-Type": "text/plain; charset=utf-8"}
 
 
 class UIResourceConfig:
@@ -92,6 +97,10 @@ class UIComponentsResource[T: UIResourceConfig](Resource):
 
 class UIResource[T: UIResourceConfig = UIResourceConfig](UIComponentsResource[T]):
     """A generic UI resource."""
+
+    error_handlers: ClassVar[Mapping[type[Exception], ErrorHandlerCallable]] = {  # ty: ignore[incompatible-attribute-override]
+        ValidationError: invalid_request_parameter,
+    }
 
     @override
     def as_blueprint(self, **options: Any) -> Blueprint:
