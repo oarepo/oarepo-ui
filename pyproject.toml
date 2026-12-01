@@ -5,17 +5,17 @@ description = "UI module for invenio 3.5+"
 readme = "README.md"
 license = "MIT"
 dependencies = [
-    "oarepo[rdm,tests]>=14,<15",
+    "oarepo>=15.0.0b10.dev0,<16",
     "jinja2-simple-tags",
     "frozendict",
     "jinjax>=0.64,<1.0.0",
     "deepmerge>=2.0",
     "python-dotenv>=1.1.1",
-    "oarepo-runtime>=8.0.0,<9.0.0",
-    "oarepo-theme>=7.0.0,<8.0.0",
+    "oarepo-runtime>=9.0.0a,<10.0.0",
+    "oarepo-theme>=8.0.0a1,<9.0.0",
 
     # invenio dependencies
-    "invenio-app-rdm>=14.0.0b0,<15.0.0",
+    "invenio-app-rdm>=15.0.0b10.dev0,<16.0.0",
     "invenio-search>=3.0.0,<4.0.0",
 ]
 requires-python = ">=3.14,<3.15"
@@ -30,20 +30,16 @@ dev = [
     "oarepo-invenio-typing-stubs",
 ]
 tests = [
-    "pytest>=7.1.2",
-    "oarepo-model>=7.0.0,<8.0.0",
-    "pytest-oarepo>=7.0.0,<8.0.0",
+    "oarepo[tests]>=15.0.0b10.dev0,<16",
+    "oarepo-model>=8.0.0a1,<9.0.0",
+    "pytest-oarepo>=8.0.0a1,<9.0.0",
 
     # invenio dependencies
     "invenio-app>=3.0.0,<4.0.0",
-    "invenio-communities>=28.0.0,<29.0.0",
+    "invenio-communities>=30.0.2,<31.0.0",
     "invenio-search>=3.0.0,<4.0.0",
     "pytest-invenio>=4.0.0,<5.0.0",
 ]
-oarepo14= [
-    "oarepo>=14.0.0,<15.0.0"
-]
-
 
 [project.entry-points."invenio_base.apps"]
 oarepo_ui = "oarepo_ui.ext:OARepoUIExtension"
@@ -63,9 +59,6 @@ oarepo_ui = "oarepo_ui.views:finalize_app"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
-
-[tool.oarepo-cli]
-oarepo = { "version" = "14"}
 
 [tool.hatch.build.targets.sdist]
 include = [
