@@ -3,7 +3,7 @@
 
 import React, { useEffect } from "react";
 import PropTypes from "prop-types";
-import { Grid, Ref, Sticky, Card, Header } from "semantic-ui-react";
+import { Grid, Sticky, Card, Header } from "semantic-ui-react";
 import { useSelector } from "react-redux";
 import { buildUID } from "react-searchkit";
 import Overridable from "react-overridable";
@@ -85,68 +85,75 @@ export const MonolithFormLayout = ({ record, overridableIdPrefix }) => {
 
   return (
     <Grid>
-      <Ref innerRef={formFeedbackRef}>
-        <Grid.Column id="main-content" mobile={16} tablet={16} computer={11}>
-          <Sticky context={formFeedbackRef} offset={20}>
-            <Overridable id={buildUID(overridableIdPrefix, "Errors.container")}>
-              <FormFeedback />
-            </Overridable>
-          </Sticky>
-          <Overridable
-            id={buildUID(overridableIdPrefix, "FormFields.container")}
-            record={record}
-          >
-            <>
-              <pre>
-                Add your form input fields here by overriding{" "}
-                {buildUID(overridableIdPrefix, "FormFields.container")}{" "}
-                component
-              </pre>
-              <FormikStateLogger render />
-            </>
+      <Grid.Column
+        ref={formFeedbackRef}
+        id="main-content"
+        mobile={16}
+        tablet={16}
+        computer={11}
+      >
+        <Sticky context={formFeedbackRef} offset={20}>
+          <Overridable id={buildUID(overridableIdPrefix, "Errors.container")}>
+            <FormFeedback />
           </Overridable>
-        </Grid.Column>
-      </Ref>
-      <Ref innerRef={sidebarRef}>
-        <Grid.Column id="control-panel" mobile={16} tablet={16} computer={5}>
-          <Overridable
-            id={buildUID(overridableIdPrefix, "FormActions.container")}
-            record={record}
-          >
-            <Card fluid>
-              <Card.Content>
-                <DepositStatusBox />
-              </Card.Content>
-              <Card.Content>
-                <Grid relaxed>
-                  <Grid.Column
-                    computer={8}
-                    mobile={16}
-                    className="pb-0 left-btn-col"
-                  >
-                    <SaveButton fluid />
-                  </Grid.Column>
+        </Sticky>
+        <Overridable
+          id={buildUID(overridableIdPrefix, "FormFields.container")}
+          record={record}
+        >
+          <>
+            <pre>
+              Add your form input fields here by overriding{" "}
+              {buildUID(overridableIdPrefix, "FormFields.container")} component
+            </pre>
+            <FormikStateLogger render />
+          </>
+        </Overridable>
+      </Grid.Column>
+      <Grid.Column
+        ref={sidebarRef}
+        id="control-panel"
+        mobile={16}
+        tablet={16}
+        computer={5}
+      >
+        <Overridable
+          id={buildUID(overridableIdPrefix, "FormActions.container")}
+          record={record}
+        >
+          <Card fluid>
+            <Card.Content>
+              <DepositStatusBox />
+            </Card.Content>
+            <Card.Content>
+              <Grid relaxed>
+                <Grid.Column
+                  computer={8}
+                  mobile={16}
+                  className="pb-0 left-btn-col"
+                >
+                  <SaveButton fluid />
+                </Grid.Column>
 
-                  <Grid.Column
-                    computer={8}
-                    mobile={16}
-                    className="pb-0 right-btn-col"
-                  >
-                    <PreviewButton fluid />
-                  </Grid.Column>
+                <Grid.Column
+                  computer={8}
+                  mobile={16}
+                  className="pb-0 right-btn-col"
+                >
+                  <PreviewButton fluid />
+                </Grid.Column>
 
-                  <Grid.Column width={16} className="pt-10">
-                    <PublishButton fluid record={record} />
-                  </Grid.Column>
-                  <Grid.Column width={16}>
-                    <DeleteButton fluid />
-                  </Grid.Column>
-                </Grid>
-              </Card.Content>
-            </Card>
-          </Overridable>
-        </Grid.Column>
-      </Ref>
+                <Grid.Column width={16} className="pt-10">
+                  <PublishButton fluid record={record} />
+                </Grid.Column>
+                <Grid.Column width={16}>
+                  <DeleteButton fluid />
+                </Grid.Column>
+              </Grid>
+            </Card.Content>
+          </Card>
+        </Overridable>
+      </Grid.Column>
     </Grid>
   );
 };
