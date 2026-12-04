@@ -38,6 +38,7 @@ theme = WebpackThemeBundle(
                 "react-error-boundary": "6.0.0",
                 "react-textarea-autosize": "^8.5.0",
                 "@tanstack/react-query": "^4",
+                "react-router-dom": "^6.3.0",
             },
             "devDependencies": {"eslint-plugin-i18next": "^6.0.3"},
             "aliases": {

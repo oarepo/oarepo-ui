@@ -7,7 +7,7 @@ import { i18next } from "@translations/oarepo_ui/i18next";
 import _get from "lodash/get";
 import React from "react";
 import { useDrag, useDrop } from "react-dnd";
-import { Button, Label, List, Ref } from "semantic-ui-react";
+import { Button, Label, List } from "semantic-ui-react";
 import { CreatibutorsModal } from "./CreatibutorsModal";
 import PropTypes from "prop-types";
 import { IdentifierBadge } from "../../../components";
@@ -80,64 +80,58 @@ export const CreatibutorsFieldItem = ({
   // Initialize the ref explicitely
   drop(dropRef);
   return (
-    <Ref innerRef={dropRef} key={compKey}>
-      <React.Fragment>
-        <List.Item
-          key={compKey}
-          className={
-            hidden ? "deposit-drag-listitem hidden" : "deposit-drag-listitem"
-          }
-        >
-          <List.Content floated="right">
-            <CreatibutorsModal
-              addLabel={addLabel}
-              editLabel={editLabel}
-              onCreatibutorChange={(selectedCreatibutor) => {
-                replaceCreatibutor(index, selectedCreatibutor);
-              }}
-              initialCreatibutor={initialCreatibutor}
-              roleOptions={roleOptions}
-              schema={schema}
-              autocompleteNames={autocompleteNames}
-              action="edit"
-              trigger={
-                <Button size="mini" primary type="button">
-                  {i18next.t("Edit")}
-                </Button>
-              }
-              showRoleField={showRoleField}
-            />
-            <Button
-              size="mini"
-              type="button"
-              onClick={() => removeCreatibutor(index)}
-            >
-              {i18next.t("Remove")}
-            </Button>
-          </List.Content>
-          <Ref innerRef={drag}>
-            <List.Icon name="bars" className="drag-anchor" />
-          </Ref>
-          <Ref innerRef={preview}>
-            <List.Content>
-              <List.Description>
-                <span className="creatibutor">
-                  {selectedIdentifier && (
-                    <IdentifierBadge
-                      identifier={selectedIdentifier}
-                      creatibutorName={creatibutorName}
-                    />
-                  )}
-                  <span className="ml-5">{displayName}</span>{" "}
-                  {renderRole(initialCreatibutor?.role, roleOptions)}
-                </span>
-              </List.Description>
-            </List.Content>
-          </Ref>
-        </List.Item>
-        <NestedErrors fieldPath={compKey} />
-      </React.Fragment>
-    </Ref>
+    <React.Fragment key={compKey}>
+      <List.Item
+        ref={dropRef}
+        className={
+          hidden ? "deposit-drag-listitem hidden" : "deposit-drag-listitem"
+        }
+      >
+        <List.Content floated="right">
+          <CreatibutorsModal
+            addLabel={addLabel}
+            editLabel={editLabel}
+            onCreatibutorChange={(selectedCreatibutor) => {
+              replaceCreatibutor(index, selectedCreatibutor);
+            }}
+            initialCreatibutor={initialCreatibutor}
+            roleOptions={roleOptions}
+            schema={schema}
+            autocompleteNames={autocompleteNames}
+            action="edit"
+            trigger={
+              <Button size="mini" primary type="button">
+                {i18next.t("Edit")}
+              </Button>
+            }
+            showRoleField={showRoleField}
+          />
+          <Button
+            size="mini"
+            type="button"
+            onClick={() => removeCreatibutor(index)}
+          >
+            {i18next.t("Remove")}
+          </Button>
+        </List.Content>
+        <List.Icon ref={drag} name="bars" className="drag-anchor" />
+        <List.Content ref={preview}>
+          <List.Description>
+            <span className="creatibutor">
+              {selectedIdentifier && (
+                <IdentifierBadge
+                  identifier={selectedIdentifier}
+                  creatibutorName={creatibutorName}
+                />
+              )}
+              <span className="ml-5">{displayName}</span>{" "}
+              {renderRole(initialCreatibutor?.role, roleOptions)}
+            </span>
+          </List.Description>
+        </List.Content>
+      </List.Item>
+      <NestedErrors fieldPath={compKey} />
+    </React.Fragment>
   );
 };
 
