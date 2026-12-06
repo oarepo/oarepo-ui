@@ -15,6 +15,7 @@ import {
   SET_VALIDATION_ERRORS,
 } from "./types";
 import { PUBLISH_DRAFT_REQUEST_TYPE } from "../../constants";
+import { hasBlockingErrors } from "../../util";
 
 export const clearErrors = () => {
   return (dispatch) => {
@@ -63,7 +64,14 @@ export const createPublishRequest = (
     }
 
     const saveActionState = getState().deposit.actionState;
-    if (saveActionState !== DRAFT_SAVE_SUCCEEDED) {
+    // Invenio's save() reports any error of the saved draft, warnings and information
+    // (e.g. invenio-checks' notes) included; only a blocking one stops the request, as
+    // in Invenio's own publish and review actions. The server validates the draft again.
+    const blocked =
+      saveActionState !== DRAFT_SAVE_SUCCEEDED &&
+      (saveActionState !== DRAFT_HAS_VALIDATION_ERRORS ||
+        hasBlockingErrors(getState().deposit.errors));
+    if (blocked) {
       if (saveActionState === DRAFT_HAS_VALIDATION_ERRORS) {
         // Re-dispatch with the same already-deserialized errors under a
         // publish-request-specific actionState so FormFeedback's ACTIONS map
