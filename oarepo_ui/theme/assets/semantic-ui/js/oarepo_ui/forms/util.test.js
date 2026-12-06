@@ -8,6 +8,7 @@ import {
   findErrorObjects,
   getSubfieldErrors,
   categorizeErrors,
+  hasBlockingErrors,
   mergeFieldData,
   isFilled,
   isObjectFilled,
@@ -1028,5 +1029,37 @@ describe("computeSectionCompletion", () => {
         includesPaths: ["metadata.title"],
       })
     ).toBe(0);
+  });
+});
+
+describe("hasBlockingErrors", () => {
+  const note = (severity) => ({ message: "m", severity, description: "d" });
+
+  it("lets warnings and information through, however deeply nested", () => {
+    expect(
+      hasBlockingErrors({
+        files: { entries: { README: { md: note("info") } } },
+        metadata: { title: note("warning") },
+      })
+    ).toBe(false);
+    expect(hasBlockingErrors({})).toBe(false);
+  });
+
+  it("blocks on a severity error anywhere, not only under the first key", () => {
+    expect(
+      hasBlockingErrors({
+        files: { a: note("info") },
+        metadata: { title: note("error") },
+      })
+    ).toBe(true);
+  });
+
+  it("blocks on an old-format string error", () => {
+    expect(
+      hasBlockingErrors({
+        files: { a: note("info") },
+        metadata: { title: "Required" },
+      })
+    ).toBe(true);
   });
 });

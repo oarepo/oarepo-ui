@@ -412,6 +412,21 @@ export function categorizeErrors(errors) {
 }
 
 /**
+ * Whether a nested errors object (as deserialized from a draft's save) has a blocking error:
+ * one with severity "error", or an old-format string. Warnings and information don't block,
+ * as in Invenio's own publish, review and preview actions.
+ *
+ * @param {Object} errors - The deserialized errors object
+ * @returns {boolean} True if any error blocks
+ *
+ * @example
+ * hasBlockingErrors({ files: { x: { message: "Note", severity: "info", description: "..." } } }); // false
+ * hasBlockingErrors({ metadata: { title: "Required" } }); // true
+ */
+export const hasBlockingErrors = (errors) =>
+  categorizeErrors(findErrorObjects(errors)).error.length > 0;
+
+/**
  * Checks if a plain object has any meaningful filled values,
  * ignoring internal keys like __key.
  */
