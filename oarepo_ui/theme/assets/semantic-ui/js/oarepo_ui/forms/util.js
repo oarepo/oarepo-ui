@@ -282,6 +282,33 @@ export const getVisibleSections = (sections = [], context = {}) =>
   sections.filter((section) => !isSectionHidden(section, context));
 
 /**
+ * Tells whether a section is currently read-only.
+ *
+ * `readOnly` can be a boolean, or a function receiving
+ * `{ formikValues, reduxState, record, initialRecord }` and returning a
+ * boolean. It does not hide anything: the section is still rendered and its
+ * values stay in the form.
+ *
+ * @param {{readOnly?: boolean|function}} section - Section definition
+ * @param {object} context - Evaluation context passed to a function `readOnly`
+ * @returns {boolean} True when the section must not be editable
+ *
+ * @example
+ * isSectionReadOnly({ readOnly: true }); // true
+ * isSectionReadOnly(
+ *   { readOnly: ({ record }) => record?.is_published },
+ *   { record: { is_published: true } }
+ * ); // true
+ */
+export const isSectionReadOnly = (section, context = {}) => {
+  if (!section?.readOnly) return false;
+  if (typeof section.readOnly === "function") {
+    return !!section.readOnly(context);
+  }
+  return !!section.readOnly;
+};
+
+/**
  * Checks if an object is an error leaf node in the new error format.
  * New format errors have `message`, `severity`, and `description` properties.
  *
