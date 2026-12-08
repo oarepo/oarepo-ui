@@ -284,6 +284,8 @@ FormFeedback.propTypes = {
       saveOnTabChange: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
       sectionCompletion: PropTypes.func,
       sectionCompletionThreshold: PropTypes.number,
+      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section is not rendered at all. */
+      hidden: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
       /** (formik, reduxState) => boolean — when truthy on the active section, tab navigation is blocked. */
       lockTabChange: PropTypes.func,
       /** component({ record, formConfig, activeStep, next, back, initialRecord }) => ReactNode */
@@ -433,6 +435,8 @@ FormFeedbackPanel.propTypes = {
       label: PropTypes.string.isRequired,
       includesPaths: PropTypes.arrayOf(PropTypes.string),
       saveOnTabChange: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
+      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section is not rendered at all. */
+      hidden: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
       /** component({ record, formConfig, activeStep, next, back, initialRecord }) => ReactNode */
       component: PropTypes.func.isRequired,
     })

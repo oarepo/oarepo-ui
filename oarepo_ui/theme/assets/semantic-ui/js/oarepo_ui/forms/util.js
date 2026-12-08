@@ -242,6 +242,46 @@ export const findSectionIndexForFieldPath = (sections, fieldPath) => {
 };
 
 /**
+ * Tells whether a section is currently hidden.
+ *
+ * `hidden` can be a boolean, or a function receiving
+ * `{ formikValues, reduxState, record, initialRecord, activeStep }` and
+ * returning a boolean. The function form is evaluated on every render, so a
+ * section can be shown or hidden as the user fills in the form.
+ *
+ * @param {{hidden?: boolean|function}} section - Section definition
+ * @param {object} context - Evaluation context passed to a function `hidden`
+ * @returns {boolean} True when the section must not be rendered
+ *
+ * @example
+ * isSectionHidden({ hidden: true }); // true
+ * isSectionHidden(
+ *   { hidden: ({ formikValues }) => !formikValues.metadata?.funders?.length },
+ *   { formikValues: { metadata: {} } }
+ * ); // true
+ */
+export const isSectionHidden = (section, context = {}) => {
+  if (!section?.hidden) return false;
+  if (typeof section.hidden === "function") return !!section.hidden(context);
+  return !!section.hidden;
+};
+
+/**
+ * Filters out the sections that are currently hidden.
+ *
+ * The returned array is what `TabForm` uses as the source of truth for tab
+ * ordering, so `activeStep` always indexes into visible sections. Keep that
+ * in mind when you pass `activeStep` together with a section list around -
+ * always use the same (filtered) list.
+ *
+ * @param {Array<object>} sections - Array of section definitions
+ * @param {object} context - Evaluation context passed to a function `hidden`
+ * @returns {Array<object>} Sections that should be rendered, in the original order
+ */
+export const getVisibleSections = (sections = [], context = {}) =>
+  sections.filter((section) => !isSectionHidden(section, context));
+
+/**
  * Checks if an object is an error leaf node in the new error format.
  * New format errors have `message`, `severity`, and `description` properties.
  *
