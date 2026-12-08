@@ -84,7 +84,7 @@ export const CreatibutorsFieldItem = ({
       <List.Item
         ref={dropRef}
         className={
-          hidden ? "deposit-drag-listitem hidden" : "deposit-drag-listitem"
+          hidden ? "deposit-drag-listitem drag-ghost" : "deposit-drag-listitem"
         }
       >
         <List.Content floated="right">
