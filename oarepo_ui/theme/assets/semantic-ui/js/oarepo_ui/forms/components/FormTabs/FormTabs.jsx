@@ -74,9 +74,11 @@ FormTabs.propTypes = {
       sectionCompletionThreshold: PropTypes.number,
       /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section is not rendered at all. */
       hidden: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
+      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section is rendered but not editable. */
+      readOnly: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
       /** (formik, reduxState) => boolean — when truthy on the active section, tab navigation is blocked. */
       lockTabChange: PropTypes.func,
-      /** component({ record, formConfig, activeStep, next, back, initialRecord }) => ReactNode */
+      /** component({ record, formConfig, activeStep, next, back, initialRecord, readOnly }) => ReactNode */
       component: PropTypes.func.isRequired,
     })
   ),
