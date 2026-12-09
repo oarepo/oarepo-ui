@@ -6,24 +6,14 @@ import PropTypes from "prop-types";
 import { Grid, Header, Message, Transition } from "semantic-ui-react";
 import { useDispatch, useSelector } from "react-redux";
 import { save } from "@js/invenio_rdm_records/src/deposit/state/actions/deposit";
-import {
-  useDepositFormAction,
-  useFormConfig,
-  useInitialRecord,
-} from "../../hooks";
-import { ShareDraftButton } from "@js/invenio_app_rdm/deposit/ShareDraftButton";
+import { useDepositFormAction, useFormConfig } from "../../hooks";
 import { FormTabsProvider, FormFeedbackProvider } from "../../contexts";
 import { FormTabs } from "../FormTabs";
 import { FormSteps } from "../FormSteps";
 import { TabContent } from "../TabContent";
+import { TabFormActions } from "../TabFormActions";
 import Overridable from "react-overridable";
 import { buildUID } from "react-searchkit";
-import {
-  SaveButton,
-  PreviewButton,
-  DeleteButton,
-} from "@js/invenio_rdm_records";
-import { PublishButton } from "../PublishButton";
 import { useFormikContext } from "formik";
 
 export const TabForm = ({ sections = [] }) => {
@@ -47,9 +37,7 @@ export const TabForm = ({ sections = [] }) => {
   );
 
   const sectionKeys = useMemo(() => sections.map((s) => s.key), [sections]);
-  const { overridableIdPrefix, permissions, formTitle, groupsEnabled } =
-    useFormConfig();
-  const { initialRecord } = useInitialRecord();
+  const { overridableIdPrefix, formTitle } = useFormConfig();
   const formik = useFormikContext();
   const { dirty, values } = formik;
   const reduxState = useSelector((state) => state);
@@ -289,60 +277,14 @@ export const TabForm = ({ sections = [] }) => {
                     />
                   </div>
                 </Transition>
+                <Overridable
+                  id={buildUID(overridableIdPrefix, "TabForm.actions")}
+                >
+                  <TabFormActions />
+                </Overridable>
               </Grid.Column>
             </Overridable>
           </Grid.Row>
-          <Overridable id={buildUID(overridableIdPrefix, "TabForm.actions")}>
-            <Grid.Row
-              data-testid="tab-form-actions-row"
-              className="form-actions-row"
-            >
-              <Overridable
-                id={buildUID(overridableIdPrefix, "TabForm.DeleteButton")}
-                permissions={permissions}
-              >
-                {permissions?.can_delete_draft && record?.id && (
-                  <DeleteButton />
-                )}
-              </Overridable>
-              <Overridable
-                id={buildUID(overridableIdPrefix, "TabForm.ShareDraftButton")}
-                permissions={permissions}
-                groupsEnabled={groupsEnabled}
-                initialRecord={initialRecord}
-              >
-                <div className="share-draft-button-container">
-                  {(initialRecord.is_draft === null ||
-                    permissions.can_manage) && (
-                    <ShareDraftButton
-                      record={initialRecord}
-                      permissions={permissions}
-                      groupsEnabled={groupsEnabled}
-                    />
-                  )}
-                </div>
-              </Overridable>
-              <Overridable
-                id={buildUID(overridableIdPrefix, "TabForm.PreviewButton")}
-              >
-                <PreviewButton />
-              </Overridable>
-              <Overridable
-                id={buildUID(overridableIdPrefix, "TabForm.SaveButton")}
-              >
-                <SaveButton />
-              </Overridable>
-              <Overridable
-                id={buildUID(overridableIdPrefix, "TabForm.PublishButton")}
-                record={initialRecord}
-              >
-                {/* Wrap in a div because the upstream @js/invenio_rdm_records PublishButton has `fluid` hard-coded in some variants. */}
-                <div className="publish-button-container">
-                  <PublishButton record={initialRecord} />
-                </div>
-              </Overridable>
-            </Grid.Row>
-          </Overridable>
         </Grid>
       </FormFeedbackProvider>
     </FormTabsProvider>
