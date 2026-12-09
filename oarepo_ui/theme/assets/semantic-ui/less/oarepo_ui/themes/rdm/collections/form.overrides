@@ -166,6 +166,8 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
 
     .tab-content-body {
       flex: 1;
@@ -249,8 +251,18 @@
 
   // Bottom action buttons
   .form-actions-row {
-    justify-content: flex-end !important;
-    gap: 1.5rem;
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding: 1rem;
+    background: @white;
+    border-top: 1px solid @borderColor;
+    border-bottom-left-radius: @defaultBorderRadius;
+    border-bottom-right-radius: @defaultBorderRadius;
     .publish-button-container {
       // Work around upstream button rendering that does not propagate the expected
       // Semantic UI button props/styles across to the actual rendered button:
