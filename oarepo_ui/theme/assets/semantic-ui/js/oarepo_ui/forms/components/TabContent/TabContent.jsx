@@ -10,6 +10,7 @@ import Overridable from "react-overridable";
 import { ErrorBoundary } from "react-error-boundary";
 import { useFormikContext } from "formik";
 import { useInitialRecord, useFormConfig } from "../../hooks";
+import { isSectionReadOnly } from "../../util";
 import { buildUID } from "react-searchkit";
 import { FormFeedbackPanel } from "../FormFeedback";
 
@@ -46,8 +47,19 @@ export const TabContent = ({ activeStep, sections, next, back }) => {
   const section = sections[activeStep];
   const contentRef = useRef(null);
 
-  const { dirty } = useFormikContext();
+  const { dirty, values } = useFormikContext();
   const { initialRecord } = useInitialRecord();
+  const reduxState = useSelector((state) => state);
+
+  // A read-only section is still rendered, only not editable.
+  // The section component itself also receives `readOnly` so it can render a
+  // completely different UI when it wants to.
+  const readOnly = isSectionReadOnly(section, {
+    formikValues: values,
+    reduxState,
+    record,
+    initialRecord,
+  });
 
   // Move focus to first focusable element in content when tab changes
   // When first input in a tab, is a dropdown, the behavior is not ideal i.e. it focuses and the dropdown extends
@@ -121,6 +133,7 @@ export const TabContent = ({ activeStep, sections, next, back }) => {
             next={next}
             back={back}
             initialRecord={initialRecord}
+            readOnly={readOnly}
           />
         </div>
         {dirty && (
@@ -140,6 +153,7 @@ export const TabContent = ({ activeStep, sections, next, back }) => {
           section={section}
           next={next}
           back={back}
+          readOnly={readOnly}
         />
       </ErrorBoundary>
     </Segment>
@@ -156,9 +170,13 @@ TabContent.propTypes = {
       saveOnTabChange: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
       sectionCompletion: PropTypes.func,
       sectionCompletionThreshold: PropTypes.number,
+      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section is not rendered at all. */
+      hidden: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
+      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section is rendered but not editable. */
+      readOnly: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
       /** (formik, reduxState) => boolean — when truthy on the active section, tab navigation is blocked. */
       lockTabChange: PropTypes.func,
-      /** component({ record, formConfig, activeStep, next, back, initialRecord }) => ReactNode */
+      /** component({ record, formConfig, activeStep, next, back, initialRecord, readOnly }) => ReactNode */
       component: PropTypes.func.isRequired,
     })
   ),
