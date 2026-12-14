@@ -166,8 +166,7 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
+    isolation: isolate;
 
     .tab-content-body {
       flex: 1;
@@ -247,6 +246,11 @@
         }
       }
     }
+  }
+
+  .tab-content-column:has(> .form-actions-row) .ui.segment.tab-content {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
   }
 
   // Bottom action buttons
