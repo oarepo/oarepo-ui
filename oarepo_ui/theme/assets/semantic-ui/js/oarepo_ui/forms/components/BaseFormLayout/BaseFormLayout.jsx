@@ -71,7 +71,7 @@ WizardFormLayout.propTypes = {
       sectionCompletionThreshold: PropTypes.number,
       /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section is not rendered at all. */
       hidden: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
-      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section is rendered but not editable. */
+      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section component gets `readOnly: true` and decides for itself what read-only looks like; the form disables nothing. */
       readOnly: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
       /** (formik, reduxState) => boolean — when truthy on the active section, tab navigation is blocked. */
       lockTabChange: PropTypes.func,
@@ -213,7 +213,7 @@ BaseFormLayout.propTypes = {
       sectionCompletionThreshold: PropTypes.number,
       /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section is not rendered at all. */
       hidden: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
-      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section is rendered but not editable. */
+      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section component gets `readOnly: true` and decides for itself what read-only looks like; the form disables nothing. */
       readOnly: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
       /** (formik, reduxState) => boolean — when truthy on the active section, tab navigation is blocked. */
       lockTabChange: PropTypes.func,

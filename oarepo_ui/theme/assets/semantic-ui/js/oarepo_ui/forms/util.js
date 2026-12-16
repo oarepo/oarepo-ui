@@ -245,9 +245,9 @@ export const findSectionIndexForFieldPath = (sections, fieldPath) => {
  * Tells whether a section is currently hidden.
  *
  * `hidden` can be a boolean, or a function receiving
- * `{ formikValues, reduxState, record, initialRecord, activeStep }` and
- * returning a boolean. The function form is evaluated on every render, so a
- * section can be shown or hidden as the user fills in the form.
+ * `{ formikValues, reduxState, record, initialRecord }` and returning a
+ * boolean. The function form is evaluated on every render, so a section can be
+ * shown or hidden as the user fills in the form.
  *
  * @param {{hidden?: boolean|function}} section - Section definition
  * @param {object} context - Evaluation context passed to a function `hidden`
@@ -286,12 +286,15 @@ export const getVisibleSections = (sections = [], context = {}) =>
  *
  * `readOnly` can be a boolean, or a function receiving
  * `{ formikValues, reduxState, record, initialRecord }` and returning a
- * boolean. It does not hide anything: the section is still rendered and its
- * values stay in the form.
+ * boolean. Nothing is hidden or disabled by it: the section is still rendered and its values stay in the form.
+ * 
+ * `TabContent` evaluates it and passes the result to the section component as the `readOnly`
+ * prop, and the section decides what read-only looks like. A section that
+ * ignores the prop stays editable.
  *
  * @param {{readOnly?: boolean|function}} section - Section definition
  * @param {object} context - Evaluation context passed to a function `readOnly`
- * @returns {boolean} True when the section must not be editable
+ * @returns {boolean} True when the section should render itself as read-only
  *
  * @example
  * isSectionReadOnly({ readOnly: true }); // true
