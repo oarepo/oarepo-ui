@@ -3,6 +3,7 @@
 
 import React, { useEffect, useCallback, useMemo, useRef } from "react";
 import PropTypes from "prop-types";
+import { i18next } from "@translations/oarepo_ui/i18next";
 import { Grid, Header, Message, Transition } from "semantic-ui-react";
 import { useDispatch, useSelector } from "react-redux";
 import { save } from "@js/invenio_rdm_records/src/deposit/state/actions/deposit";
@@ -228,16 +229,16 @@ export const TabForm = ({ sections = [] }) => {
   if (sections.length === 0) {
     return (
       <Message data-testid="tab-form-no-sections">
-        <Message.Header>No sections defined</Message.Header>
-        <p>Please provide at least one section to render the TabForm.</p>
+        <Message.Header>{i18next.t("No sections defined")}</Message.Header>
+        <p>{i18next.t("Please provide at least one section to render the TabForm.")}</p>
       </Message>
     );
   }
   else if (visibleSections.length === 0) {
     return (
       <Message data-testid="tab-form-no-sections">
-        <Message.Header>No sections visible</Message.Header>
-        <p>All sections are hidden, at least one section should be visible to render the TabForm.</p>
+        <Message.Header>{i18next.t("No sections visible")}</Message.Header>
+        <p>{i18next.t("All sections are hidden, at least one section should be visible to render the TabForm.")}</p>
       </Message>
     );
   }
