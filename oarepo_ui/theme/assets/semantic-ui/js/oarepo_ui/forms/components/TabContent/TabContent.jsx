@@ -51,9 +51,9 @@ export const TabContent = ({ activeStep, sections, next, back }) => {
   const { initialRecord } = useInitialRecord();
   const reduxState = useSelector((state) => state);
 
-  // A read-only section is still rendered, only not editable.
-  // The section component itself also receives `readOnly` so it can render a
-  // completely different UI when it wants to.
+  // Read-only is a flag, not enforcement: it is evaluated against the
+  // section and handed to its component as `readOnly`.
+  // The form disables nothing, so a section that ignores the prop stays editable.
   const readOnly = isSectionReadOnly(section, {
     formikValues: values,
     reduxState,
@@ -172,7 +172,7 @@ TabContent.propTypes = {
       sectionCompletionThreshold: PropTypes.number,
       /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section is not rendered at all. */
       hidden: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
-      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section is rendered but not editable. */
+      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section component gets `readOnly: true` and decides for itself what read-only looks like; the form disables nothing. */
       readOnly: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
       /** (formik, reduxState) => boolean — when truthy on the active section, tab navigation is blocked. */
       lockTabChange: PropTypes.func,
