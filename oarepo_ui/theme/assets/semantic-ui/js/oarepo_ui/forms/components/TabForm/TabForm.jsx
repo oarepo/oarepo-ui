@@ -225,11 +225,19 @@ export const TabForm = ({ sections = [] }) => {
     }),
     [activeStep, handleSetStep, next, back]
   );
-  if (visibleSections.length === 0) {
+  if (sections.length === 0) {
     return (
       <Message data-testid="tab-form-no-sections">
         <Message.Header>No sections defined</Message.Header>
         <p>Please provide at least one section to render the TabForm.</p>
+      </Message>
+    );
+  }
+  else if (visibleSections.length === 0) {
+    return (
+      <Message data-testid="tab-form-no-sections">
+        <Message.Header>No sections visible</Message.Header>
+        <p>All sections are hidden, at least one section should be visible to render the TabForm.</p>
       </Message>
     );
   }
