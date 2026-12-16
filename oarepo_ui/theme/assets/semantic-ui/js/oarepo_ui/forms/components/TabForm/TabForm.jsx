@@ -73,6 +73,8 @@ export const TabForm = ({ sections = [] }) => {
     () => visibleSections.map((s) => s.key),
     [visibleSections]
   );
+  const sectionKeysRef = useRef(sectionKeys);
+  sectionKeysRef.current = sectionKeys;
 
   const params = new URLSearchParams(window.location.search);
   const initialTabKey = params.get("tab");
@@ -195,12 +197,12 @@ export const TabForm = ({ sections = [] }) => {
     const onPopState = () => {
       const params = new URLSearchParams(window.location.search);
       const tab = params.get("tab");
-      const idx = sectionKeys.indexOf(tab);
+      const idx = sectionKeysRef.current.indexOf(tab);
       if (idx >= 0) setActiveStepState(idx);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [sectionKeys, visibleSections.length]);
+  }, [visibleSections.length]);
 
   const next = useCallback(() => {
     if (activeStep < visibleSections.length - 1) {
