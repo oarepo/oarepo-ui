@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { useEffect, useCallback, useMemo, useRef } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import PropTypes from "prop-types";
 import { i18next } from "@translations/oarepo_ui/i18next";
 import { Grid, Header, Message, Transition } from "semantic-ui-react";
@@ -26,13 +26,13 @@ import {
 } from "@js/invenio_rdm_records";
 import { PublishButton } from "../PublishButton";
 import { useFormikContext } from "formik";
-import { getVisibleSections } from "../../util";
+import { getVisibleSections, resolveActiveSectionKey } from "../../util";
 
 export const TabForm = ({ sections = [] }) => {
   const dispatch = useDispatch();
   const record = useSelector((state) => state.deposit.record);
   const actionState = useSelector((state) => state.deposit.actionState);
-  const [feedbackDismissed, setFeedbackDismissed] = React.useState(false);
+  const [feedbackDismissed, setFeedbackDismissed] = useState(false);
   useEffect(() => {
     setFeedbackDismissed(false);
   }, [actionState]);
@@ -77,22 +77,36 @@ export const TabForm = ({ sections = [] }) => {
   const sectionKeysRef = useRef(sectionKeys);
   sectionKeysRef.current = sectionKeys;
 
-  const params = new URLSearchParams(window.location.search);
-  const initialTabKey = params.get("tab");
-  const initialStep = sectionKeys.indexOf(initialTabKey);
-  const [activeStep, setActiveStepState] = React.useState(
-    Math.max(initialStep, 0)
-  );
-  const [contentVisible, setContentVisible] = React.useState(true);
+  // The section the user is looking at is tracked by key, never by position.
+  const [trackedSection, setTrackedSection] = useState(() => {
+    // `?tab=` only sets the key once; writing the URL back is left to a single effect below.
+    const params = new URLSearchParams(window.location.search);
+    return params.get("tab") ?? sections[0]?.key ?? null;
+  });
+  const [contentVisible, setContentVisible] = useState(true);
   // pending step is the step you are switching to. The issue is that when you switch from tabs that both contain
   // a component that is wrapped in dnd provider, the cleanup functionality does not work well, and then
-  // you get HTML5 backend error (that you cannot have tow html5 backends). The solution is to fully unmount the content
+  // you get HTML5 backend error (that you cannot have two html5 backends). The solution is to fully unmount the content
   // the transition is just to make this less janky
-  const [pendingStep, setPendingStep] = React.useState(null);
+  const [pendingSection, setPendingSection] = useState(null);
 
   const { handleAction: handleSave } = useDepositFormAction({
     action: saveAction,
   });
+
+  // The tracked section can be hidden right now: its `hidden` predicate may have
+  // flipped while the user was reading it, the save triggered by a tab change may
+  // have flipped a record-based one, or `?tab=` may name a section that is not
+  // reachable. Resolve it to a visible one during this render.
+  const activeKey = resolveActiveSectionKey(
+    sections,
+    visibleSections,
+    trackedSection
+  );
+  if (activeKey !== trackedSection) {
+    setTrackedSection(activeKey);
+  }
+  const activeStep = Math.max(sectionKeys.indexOf(activeKey), 0);
 
   // Recompute on every redux action AND on every render (so formik changes flow through).
   // Result is a boolean, so referential identity is stable and re-renders are minimal.
@@ -102,10 +116,12 @@ export const TabForm = ({ sections = [] }) => {
 
   const handleSetStep = useCallback(
     (index) => {
-      if (!(index >= 0 && index < sectionKeys.length)) {
+      // index into the visible sections, the list the tab menu was built from
+      const key = sectionKeys[index];
+      if (key === undefined) {
         return;
       }
-      if (index === activeStep && pendingStep === null) {
+      if (key === activeKey && pendingSection === null) {
         return;
       }
       if (tabsLocked) {
@@ -126,12 +142,7 @@ export const TabForm = ({ sections = [] }) => {
       if (dirty || shouldSaveOnTabChange) {
         handleSave();
       }
-      const url = new URL(window.location);
-      url.searchParams.set("tab", sectionKeys[index]);
-      window.history.replaceState({}, "", url);
-      // Stage the target step; commit it in onHide so the *old* tab fades out
-      // before the new one mounts and fades in.
-      setPendingStep(index);
+      setPendingSection(key);
       setContentVisible(false);
     },
     [
@@ -140,7 +151,8 @@ export const TabForm = ({ sections = [] }) => {
       dirty,
       visibleSections,
       activeStep,
-      pendingStep,
+      activeKey,
+      pendingSection,
       tabsLocked,
       values,
       reduxState,
@@ -148,58 +160,33 @@ export const TabForm = ({ sections = [] }) => {
   );
 
   const commitPendingStep = useCallback(() => {
-    if (pendingStep !== null) {
-      setActiveStepState(pendingStep);
-      setPendingStep(null);
+    if (pendingSection !== null) {
+      setTrackedSection(pendingSection);
+      setPendingSection(null);
     }
     setContentVisible(true);
-  }, [pendingStep]);
+  }, [pendingSection]);
 
-  // `activeStep` is an index into the visible sections, so whenever sections
-  // appear or disappear the index no longer points at the section the user is
-  // looking at. Re-resolve it by key: keep the user on the same section when its
-  // index merely shifted, and step to the closest visible section when the one
-  // they were on got hidden (or when deep-linked with ?tab=<hidden section>).
-  const previousSectionKeys = useRef(sectionKeys);
+  // Single writer of ?tab=: it always names the section that is on screen, after
+  // a tab change as well as after the active section was hidden and resolved to
+  // its closest visible neighbour.
   useEffect(() => {
-    const previousKeys = previousSectionKeys.current;
-    previousSectionKeys.current = sectionKeys;
-    if (sectionKeys.length === 0) return;
-
-    const activeKey = previousKeys[activeStep];
-    const nextIndex = sectionKeys.indexOf(activeKey);
-    if (nextIndex >= 0) {
-      if (nextIndex !== activeStep) setActiveStepState(nextIndex);
-    } else {
-      setActiveStepState(Math.min(activeStep, sectionKeys.length - 1));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sectionKeys.join(",")]);
-
-  useEffect(() => {
-    if (visibleSections.length === 0) return;
-    // while activeStep is being re-resolved after sections changed, let the
-    // effect above settle it first so we never write a stale tab into the URL
-    if (activeStep > sectionKeys.length - 1) return;
+    if (!activeKey) return;
     const url = new URL(window.location);
     const params = new URLSearchParams(url.search);
-    const tab = params.get("tab");
+    if (params.get("tab") === activeKey) return;
 
-    // either no tab in the URL, or one that is not currently reachable
-    if (!tab || !sectionKeys.includes(tab)) {
-      params.set("tab", sectionKeys[activeStep]);
-      url.search = params.toString();
-      window.history.replaceState({}, "", url);
-    }
-  }, [activeStep, sectionKeys, visibleSections.length]);
+    params.set("tab", activeKey);
+    url.search = params.toString();
+    window.history.replaceState({}, "", url);
+  }, [activeKey, sectionKeys]);
 
   useEffect(() => {
     if (visibleSections.length === 0) return;
     const onPopState = () => {
       const params = new URLSearchParams(window.location.search);
       const tab = params.get("tab");
-      const idx = sectionKeysRef.current.indexOf(tab);
-      if (idx >= 0) setActiveStepState(idx);
+      if (sectionKeysRef.current.includes(tab)) setTrackedSection(tab);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
@@ -220,11 +207,12 @@ export const TabForm = ({ sections = [] }) => {
   const formTabContextValue = useMemo(
     () => ({
       activeStep,
+      activeKey,
       setActiveStep: handleSetStep,
       next,
       back,
     }),
-    [activeStep, handleSetStep, next, back]
+    [activeStep, activeKey, handleSetStep, next, back]
   );
   if (sections.length === 0) {
     return (

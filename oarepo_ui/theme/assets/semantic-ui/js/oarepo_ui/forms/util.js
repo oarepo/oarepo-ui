@@ -282,6 +282,58 @@ export const getVisibleSections = (sections = [], context = {}) =>
   sections.filter((section) => !isSectionHidden(section, context));
 
 /**
+ * Resolves which visible section should be on screen.
+ *
+ * `TabForm` tracks the section the user is looking at by its `key` and turns
+ * that key into a position with this function, so a position is never stored
+ * anywhere. Positions shift whenever a section before the active one is shown
+ * or hidden.
+ *
+ * The tracked section is visible, so it stays active, wherever it now sits in the
+ * visible list.
+ *
+ * If it is hidden, or was never a section of this form (e.g. a
+ * `?tab=` deep link to a hidden section), then the visible section closest to where
+ * it used to be is chosen, preferring the one before it.
+ *
+ * Nothing is tracked - the first one visible section is selected. Nothing is visible - `null`.
+ *
+ * @param {Array<{key: string}>} sections - All sections, in form order
+ * @param {Array<{key: string}>} visibleSections - Sections currently rendered
+ * @param {?string} activeKey - Key tracked as active, or null when unset
+ * @returns {?string} Key of the section to show, or null when nothing is visible
+ *
+ * @example
+ * const all = [{ key: "basic" }, { key: "files" }, { key: "license" }];
+ * // "files" got hidden, so "license" moved from index 2 to 1 - it stays active
+ * resolveActiveSectionKey(all, [{ key: "basic" }, { key: "license" }], "license");
+ * // the active last section got hidden - step back to the closest visible one
+ * resolveActiveSectionKey(all, [{ key: "basic" }, { key: "files" }], "license");
+ */
+export const resolveActiveSectionKey = (
+  sections = [],
+  visibleSections = [],
+  activeKey = null,
+) => {
+  if (visibleSections.length === 0) return null;
+
+  const visibleKeys = new Set(visibleSections.map((section) => section.key));
+  if (visibleKeys.has(activeKey)) return activeKey;
+
+  const position = sections.findIndex((section) => section.key === activeKey);
+  if (position !== -1) {
+    for (let offset = 1; offset < sections.length; offset += 1) {
+      const before = sections[position - offset];
+      if (before && visibleKeys.has(before.key)) return before.key;
+      const after = sections[position + offset];
+      if (after && visibleKeys.has(after.key)) return after.key;
+    }
+  }
+
+  return visibleSections[0].key;
+};
+
+/**
  * Tells whether a section is currently read-only.
  *
  * `readOnly` can be a boolean, or a function receiving
