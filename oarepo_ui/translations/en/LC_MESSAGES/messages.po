@@ -1558,4 +1558,17 @@ msgstr ""
 
 #: /Users/m/Workspaces/repositories/feat-convert-old-catchall/oarepo-ui/oarepo_ui/templates/oarepo_ui/export_error.html:33
 msgid "Back to the record"
+
+msgid "No sections defined"
+msgstr ""
+
+msgid "Please provide at least one section to render the TabForm."
+msgstr ""
+
+msgid "No sections visible"
+msgstr ""
+
+msgid ""
+"All sections are hidden, at least one section should be visible to render "
+"the TabForm."
 msgstr ""
