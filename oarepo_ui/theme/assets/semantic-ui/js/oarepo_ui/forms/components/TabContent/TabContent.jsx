@@ -10,6 +10,7 @@ import Overridable from "react-overridable";
 import { ErrorBoundary } from "react-error-boundary";
 import { useFormikContext } from "formik";
 import { useInitialRecord, useFormConfig } from "../../hooks";
+import { isSectionReadOnly } from "../../util";
 import { buildUID } from "react-searchkit";
 import { FormFeedbackPanel } from "../FormFeedback";
 
@@ -46,12 +47,26 @@ export const TabContent = ({ activeStep, sections, next, back }) => {
   const section = sections[activeStep];
   const contentRef = useRef(null);
 
-  const { dirty } = useFormikContext();
+  const { dirty, values } = useFormikContext();
   const { initialRecord } = useInitialRecord();
+  const reduxState = useSelector((state) => state);
+
+  // Read-only is a flag, not enforcement: it is evaluated against the
+  // section and handed to its component as `readOnly`.
+  // The form disables nothing, so a section that ignores the prop stays editable.
+  const readOnly = isSectionReadOnly(section, {
+    formikValues: values,
+    reduxState,
+    record,
+    initialRecord,
+  });
 
   // Move focus to first focusable element in content when tab changes
   // When first input in a tab, is a dropdown, the behavior is not ideal i.e. it focuses and the dropdown extends
   // even when it has value. TODO: To discuss if this is really needed generally speaking.
+  // Keyed on the section *key*, not on `activeStep`: the position of the section
+  // the user is typing in changes when a section before it is shown or hidden,
+  // and that must not steal focus out of the field they are in.
   useEffect(() => {
     const focusableSelector =
       'input:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"]), a[href]';
@@ -62,7 +77,8 @@ export const TabContent = ({ activeStep, sections, next, back }) => {
       // Fallback to container if no focusable elements
       contentRef.current?.focus();
     }
-  }, [activeStep]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section?.key]);
 
   if (!section) {
     return (
@@ -121,6 +137,7 @@ export const TabContent = ({ activeStep, sections, next, back }) => {
             next={next}
             back={back}
             initialRecord={initialRecord}
+            readOnly={readOnly}
           />
         </div>
         {dirty && (
@@ -140,6 +157,7 @@ export const TabContent = ({ activeStep, sections, next, back }) => {
           section={section}
           next={next}
           back={back}
+          readOnly={readOnly}
         />
       </ErrorBoundary>
     </Segment>
@@ -156,9 +174,13 @@ TabContent.propTypes = {
       saveOnTabChange: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
       sectionCompletion: PropTypes.func,
       sectionCompletionThreshold: PropTypes.number,
+      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section is not rendered at all. */
+      hidden: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
+      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section component gets `readOnly: true` and decides for itself what read-only looks like; the form disables nothing. */
+      readOnly: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
       /** (formik, reduxState) => boolean — when truthy on the active section, tab navigation is blocked. */
       lockTabChange: PropTypes.func,
-      /** component({ record, formConfig, activeStep, next, back, initialRecord }) => ReactNode */
+      /** component({ record, formConfig, activeStep, next, back, initialRecord, readOnly }) => ReactNode */
       component: PropTypes.func.isRequired,
     })
   ),

@@ -906,6 +906,20 @@ msgstr ""
 msgid "Your draft contains unsaved changes."
 msgstr ""
 
+msgid "No sections defined"
+msgstr ""
+
+msgid "Please provide at least one section to render the TabForm."
+msgstr ""
+
+msgid "No sections visible"
+msgstr ""
+
+msgid ""
+"All sections are hidden, at least one section should be visible to render "
+"the TabForm."
+msgstr ""
+
 msgid "General information"
 msgstr ""
 

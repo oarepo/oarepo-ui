@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import PropTypes from "prop-types";
+import { i18next } from "@translations/oarepo_ui/i18next";
 import { Grid, Header, Message, Transition } from "semantic-ui-react";
 import { useDispatch, useSelector } from "react-redux";
 import { save } from "@js/invenio_rdm_records/src/deposit/state/actions/deposit";
@@ -25,12 +26,13 @@ import {
 } from "@js/invenio_rdm_records";
 import { PublishButton } from "../PublishButton";
 import { useFormikContext } from "formik";
+import { getVisibleSections, resolveActiveSectionKey } from "../../util";
 
 export const TabForm = ({ sections = [] }) => {
   const dispatch = useDispatch();
   const record = useSelector((state) => state.deposit.record);
   const actionState = useSelector((state) => state.deposit.actionState);
-  const [feedbackDismissed, setFeedbackDismissed] = React.useState(false);
+  const [feedbackDismissed, setFeedbackDismissed] = useState(false);
   useEffect(() => {
     setFeedbackDismissed(false);
   }, [actionState]);
@@ -46,7 +48,6 @@ export const TabForm = ({ sections = [] }) => {
     [dispatch]
   );
 
-  const sectionKeys = useMemo(() => sections.map((s) => s.key), [sections]);
   const { overridableIdPrefix, permissions, formTitle, groupsEnabled } =
     useFormConfig();
   const { initialRecord } = useInitialRecord();
@@ -54,41 +55,79 @@ export const TabForm = ({ sections = [] }) => {
   const { dirty, values } = formik;
   const reduxState = useSelector((state) => state);
 
-  const params = new URLSearchParams(window.location.search);
-  const initialTabKey = params.get("tab");
-  const initialStep = sectionKeys.indexOf(initialTabKey);
-  const [activeStep, setActiveStepState] = React.useState(
-    Math.max(initialStep, 0)
+  // Sections can be hidden dynamically.
+  // Everything downstream as the tab menu, the step bar, the rendered content, the
+  // error panel and next/back - receives this filtered list, so `activeStep`
+  // always indexes into the visible sections and never into a hidden one.
+  const visibleSections = useMemo(
+    () =>
+      getVisibleSections(sections, {
+        formikValues: values,
+        reduxState,
+        record,
+        initialRecord,
+      }),
+    [sections, values, reduxState, record, initialRecord]
   );
-  const [contentVisible, setContentVisible] = React.useState(true);
+
+  const sectionKeys = useMemo(
+    () => visibleSections.map((s) => s.key),
+    [visibleSections]
+  );
+  const sectionKeysRef = useRef(sectionKeys);
+  sectionKeysRef.current = sectionKeys;
+
+  // The section the user is looking at is tracked by key, never by position.
+  const [trackedSection, setTrackedSection] = useState(() => {
+    // `?tab=` only sets the key once; writing the URL back is left to a single effect below.
+    const params = new URLSearchParams(window.location.search);
+    return params.get("tab") ?? sections[0]?.key ?? null;
+  });
+  const [contentVisible, setContentVisible] = useState(true);
   // pending step is the step you are switching to. The issue is that when you switch from tabs that both contain
   // a component that is wrapped in dnd provider, the cleanup functionality does not work well, and then
-  // you get HTML5 backend error (that you cannot have tow html5 backends). The solution is to fully unmount the content
+  // you get HTML5 backend error (that you cannot have two html5 backends). The solution is to fully unmount the content
   // the transition is just to make this less janky
-  const [pendingStep, setPendingStep] = React.useState(null);
+  const [pendingSection, setPendingSection] = useState(null);
 
   const { handleAction: handleSave } = useDepositFormAction({
     action: saveAction,
   });
 
+  // The tracked section can be hidden right now: its `hidden` predicate may have
+  // flipped while the user was reading it, the save triggered by a tab change may
+  // have flipped a record-based one, or `?tab=` may name a section that is not
+  // reachable. Resolve it to a visible one during this render.
+  const activeKey = resolveActiveSectionKey(
+    sections,
+    visibleSections,
+    trackedSection
+  );
+  if (activeKey !== trackedSection) {
+    setTrackedSection(activeKey);
+  }
+  const activeStep = Math.max(sectionKeys.indexOf(activeKey), 0);
+
   // Recompute on every redux action AND on every render (so formik changes flow through).
   // Result is a boolean, so referential identity is stable and re-renders are minimal.
   const tabsLocked = useSelector(
-    (state) => !!sections[activeStep]?.lockTabChange?.(formik, state)
+    (state) => !!visibleSections[activeStep]?.lockTabChange?.(formik, state)
   );
 
   const handleSetStep = useCallback(
     (index) => {
-      if (!(index >= 0 && index < sectionKeys.length)) {
+      // index into the visible sections, the list the tab menu was built from
+      const key = sectionKeys[index];
+      if (key === undefined) {
         return;
       }
-      if (index === activeStep && pendingStep === null) {
+      if (key === activeKey && pendingSection === null) {
         return;
       }
       if (tabsLocked) {
         return;
       }
-      const currentSection = sections[activeStep];
+      const currentSection = visibleSections[activeStep];
       // certain inputs in the form, like the file uploader or community selector, don't actually update the formik state on change, so we trigger a save when changing tabs if there are unsaved changes or if the current section requires it
       // mainly meant for files section and potentially communities. All the other inputs write to formik.
       const shouldSaveOnTabChange =
@@ -103,21 +142,17 @@ export const TabForm = ({ sections = [] }) => {
       if (dirty || shouldSaveOnTabChange) {
         handleSave();
       }
-      const url = new URL(window.location);
-      url.searchParams.set("tab", sectionKeys[index]);
-      window.history.replaceState({}, "", url);
-      // Stage the target step; commit it in onHide so the *old* tab fades out
-      // before the new one mounts and fades in.
-      setPendingStep(index);
+      setPendingSection(key);
       setContentVisible(false);
     },
     [
       sectionKeys,
       handleSave,
       dirty,
-      sections,
+      visibleSections,
       activeStep,
-      pendingStep,
+      activeKey,
+      pendingSection,
       tabsLocked,
       values,
       reduxState,
@@ -125,43 +160,43 @@ export const TabForm = ({ sections = [] }) => {
   );
 
   const commitPendingStep = useCallback(() => {
-    if (pendingStep !== null) {
-      setActiveStepState(pendingStep);
-      setPendingStep(null);
+    if (pendingSection !== null) {
+      setTrackedSection(pendingSection);
+      setPendingSection(null);
     }
     setContentVisible(true);
-  }, [pendingStep]);
+  }, [pendingSection]);
 
+  // Single writer of ?tab=: it always names the section that is on screen, after
+  // a tab change as well as after the active section was hidden and resolved to
+  // its closest visible neighbour.
   useEffect(() => {
-    if (sections.length === 0) return;
+    if (!activeKey) return;
     const url = new URL(window.location);
     const params = new URLSearchParams(url.search);
-    const tab = params.get("tab");
+    if (params.get("tab") === activeKey) return;
 
-    if (!tab) {
-      params.set("tab", sectionKeys[activeStep]);
-      url.search = params.toString();
-      window.history.replaceState({}, "", url);
-    }
-  }, [activeStep, sectionKeys, sections.length]);
+    params.set("tab", activeKey);
+    url.search = params.toString();
+    window.history.replaceState({}, "", url);
+  }, [activeKey, sectionKeys]);
 
   useEffect(() => {
-    if (sections.length === 0) return;
+    if (visibleSections.length === 0) return;
     const onPopState = () => {
       const params = new URLSearchParams(window.location.search);
       const tab = params.get("tab");
-      const idx = sectionKeys.indexOf(tab);
-      if (idx >= 0) setActiveStepState(idx);
+      if (sectionKeysRef.current.includes(tab)) setTrackedSection(tab);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [sectionKeys, sections.length]);
+  }, [visibleSections.length]);
 
   const next = useCallback(() => {
-    if (activeStep < sections.length - 1) {
+    if (activeStep < visibleSections.length - 1) {
       handleSetStep(activeStep + 1);
     }
-  }, [activeStep, sections.length, handleSetStep]);
+  }, [activeStep, visibleSections.length, handleSetStep]);
 
   const back = useCallback(() => {
     if (activeStep > 0) {
@@ -172,17 +207,26 @@ export const TabForm = ({ sections = [] }) => {
   const formTabContextValue = useMemo(
     () => ({
       activeStep,
+      activeKey,
       setActiveStep: handleSetStep,
       next,
       back,
     }),
-    [activeStep, handleSetStep, next, back]
+    [activeStep, activeKey, handleSetStep, next, back]
   );
   if (sections.length === 0) {
     return (
       <Message data-testid="tab-form-no-sections">
-        <Message.Header>No sections defined</Message.Header>
-        <p>Please provide at least one section to render the TabForm.</p>
+        <Message.Header>{i18next.t("No sections defined")}</Message.Header>
+        <p>{i18next.t("Please provide at least one section to render the TabForm.")}</p>
+      </Message>
+    );
+  }
+  else if (visibleSections.length === 0) {
+    return (
+      <Message data-testid="tab-form-no-sections">
+        <Message.Header>{i18next.t("No sections visible")}</Message.Header>
+        <p>{i18next.t("All sections are hidden, at least one section should be visible to render the TabForm.")}</p>
       </Message>
     );
   }
@@ -201,13 +245,13 @@ export const TabForm = ({ sections = [] }) => {
               <Overridable
                 id={buildUID(overridableIdPrefix, "TabForm.steps")}
                 activeStep={activeStep}
-                sections={sections}
+                sections={visibleSections}
                 onTabChange={handleSetStep}
                 tabsLocked={tabsLocked}
               >
                 <FormSteps
                   activeStep={activeStep}
-                  sections={sections}
+                  sections={visibleSections}
                   onTabChange={handleSetStep}
                   tabsLocked={tabsLocked}
                 />
@@ -220,7 +264,7 @@ export const TabForm = ({ sections = [] }) => {
             <Overridable
               id={buildUID(overridableIdPrefix, "TabForm.tabs")}
               activeStep={activeStep}
-              sections={sections}
+              sections={visibleSections}
               onTabChange={handleSetStep}
               tabsLocked={tabsLocked}
             >
@@ -241,7 +285,7 @@ export const TabForm = ({ sections = [] }) => {
                 )}
                 <FormTabs
                   activeStep={activeStep}
-                  sections={sections}
+                  sections={visibleSections}
                   onTabChange={handleSetStep}
                   tabsLocked={tabsLocked}
                 />
@@ -252,7 +296,7 @@ export const TabForm = ({ sections = [] }) => {
                   )}
                   record={record}
                   activeStep={activeStep}
-                  sections={sections}
+                  sections={visibleSections}
                   onTabChange={handleSetStep}
                 />
               </Grid.Column>
@@ -262,7 +306,7 @@ export const TabForm = ({ sections = [] }) => {
             <Overridable
               id={buildUID(overridableIdPrefix, "TabForm.content")}
               activeStep={activeStep}
-              sections={sections}
+              sections={visibleSections}
               next={next}
               back={back}
             >
@@ -283,7 +327,7 @@ export const TabForm = ({ sections = [] }) => {
                   <div>
                     <TabContent
                       activeStep={activeStep}
-                      sections={sections}
+                      sections={visibleSections}
                       next={next}
                       back={back}
                     />
@@ -358,9 +402,13 @@ TabForm.propTypes = {
       saveOnTabChange: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
       sectionCompletion: PropTypes.func,
       sectionCompletionThreshold: PropTypes.number,
+      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section is not rendered at all. */
+      hidden: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
+      /** `boolean | ({ formikValues, reduxState, record, initialRecord }) => boolean` - when truthy, the section component gets `readOnly: true` and decides for itself what read-only looks like; the form disables nothing. */
+      readOnly: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
       /** (formik, reduxState) => boolean — when truthy on the active section, tab navigation is blocked. */
       lockTabChange: PropTypes.func,
-      /** component({ record, formConfig, activeStep, next, back, initialRecord }) => ReactNode */
+      /** component({ record, formConfig, activeStep, next, back, initialRecord, readOnly }) => ReactNode */
       component: PropTypes.func.isRequired,
     })
   ),
