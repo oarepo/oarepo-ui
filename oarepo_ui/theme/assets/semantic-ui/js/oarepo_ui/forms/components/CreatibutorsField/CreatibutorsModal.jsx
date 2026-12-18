@@ -10,7 +10,8 @@ import _get from "lodash/get";
 import _isEmpty from "lodash/isEmpty";
 import _map from "lodash/map";
 import PropTypes from "prop-types";
-import React, { Component, createRef } from "react";
+import { Component, createRef } from "react";
+import { flushSync } from "react-dom";
 import { Trans } from "react-i18next";
 import {
   RadioField,
@@ -168,8 +169,9 @@ export class CreatibutorsModal extends Component {
     switch (action) {
       case "saveAndContinue":
         // Needed to close and open the modal to reset the internal
-        // state of the cmp inside the modal
-        this.closeModal();
+        // state of the cmp inside the modal. flushSync: React 18 would
+        // batch close+open into a no-op and keep the old field state.
+        flushSync(() => this.closeModal());
         this.openModal();
         this.changeContent();
         break;

@@ -4,7 +4,7 @@
 import { i18next } from "@translations/oarepo_ui/i18next";
 import _get from "lodash/get";
 import _startCase from "lodash/startCase";
-import React, { useCallback, useRef, useEffect, useState } from "react";
+import { useCallback, useRef, useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { Message, Button, Icon } from "semantic-ui-react";
 import { useFormTabs, useFieldData, useFormFeedback } from "../../hooks";

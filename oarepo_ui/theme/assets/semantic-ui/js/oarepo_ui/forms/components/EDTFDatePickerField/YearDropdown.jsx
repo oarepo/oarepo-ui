@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2025-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { useState } from "react";
+import { useState } from "react";
 import PropTypes from "prop-types";
 
 import { getYear } from "date-fns";

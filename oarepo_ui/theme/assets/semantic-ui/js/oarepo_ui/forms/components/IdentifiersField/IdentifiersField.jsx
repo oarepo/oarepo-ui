@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React from "react";
 import PropTypes from "prop-types";
 import { ArrayField, SelectField, TextField } from "react-invenio-forms";
 import { i18next } from "@translations/oarepo_ui/i18next";

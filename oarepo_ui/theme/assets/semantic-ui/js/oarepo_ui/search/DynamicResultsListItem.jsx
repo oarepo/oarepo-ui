@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2024-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React from "react";
+import { useContext } from "react";
 import _get from "lodash/get";
 import Overridable from "react-overridable";
 import { AppContext, buildUID as searchkitBuildUID } from "react-searchkit";
@@ -23,7 +23,7 @@ export const DynamicResultsListItem = ({
   FallbackComponent = FallbackItemComponent,
   appName,
 }) => {
-  const SearchAppContext = React.useContext(AppContext);
+  const SearchAppContext = useContext(AppContext);
   const buildUID =
     SearchAppContext?.buildUID ||
     ((element, overrideId) => searchkitBuildUID(element, overrideId, appName));

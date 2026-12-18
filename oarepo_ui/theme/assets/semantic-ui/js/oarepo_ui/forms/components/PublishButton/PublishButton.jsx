@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2024-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React from "react";
+import { useCallback } from "react";
 import PropTypes from "prop-types";
 import _get from "lodash/get";
 import { useDispatch, useSelector } from "react-redux";
@@ -67,7 +67,7 @@ export const PublishButton = ({ record: _recordProp, ...props }) => {
   const shouldUseRequestFlow =
     !!activeRequestType && (!isInitialPublishRequest || !selectedCommunity);
 
-  const publishAction = React.useCallback(
+  const publishAction = useCallback(
     (formValues) =>
       dispatch(createPublishRequest(formValues, activeRequestType?.type_id)),
     [dispatch, activeRequestType]

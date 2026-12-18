@@ -5,7 +5,7 @@
 
 import { i18next } from "@translations/oarepo_ui/i18next";
 import _get from "lodash/get";
-import React from "react";
+import { useRef, Fragment } from "react";
 import { useDrag, useDrop } from "react-dnd";
 import { Button, Label, List } from "semantic-ui-react";
 import { CreatibutorsModal } from "./CreatibutorsModal";
@@ -28,7 +28,7 @@ export const CreatibutorsFieldItem = ({
   autocompleteNames,
   showRoleField = false,
 }) => {
-  const dropRef = React.useRef(null);
+  const dropRef = useRef(null);
   // eslint-disable-next-line no-unused-vars
   const [_, drag, preview] = useDrag({
     item: { index, type: "creatibutor" },
@@ -80,7 +80,7 @@ export const CreatibutorsFieldItem = ({
   // Initialize the ref explicitely
   drop(dropRef);
   return (
-    <React.Fragment key={compKey}>
+    <Fragment key={compKey}>
       <List.Item
         ref={dropRef}
         className={
@@ -131,7 +131,7 @@ export const CreatibutorsFieldItem = ({
         </List.Content>
       </List.Item>
       <NestedErrors fieldPath={compKey} />
-    </React.Fragment>
+    </Fragment>
   );
 };
 

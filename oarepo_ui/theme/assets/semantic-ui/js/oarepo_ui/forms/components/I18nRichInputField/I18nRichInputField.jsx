@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2023-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import * as React from "react";
 import { useFieldData } from "../../hooks";
 import { LanguageSelectField } from "../LanguageSelectField";
 import { OarepoRichEditor } from "./OarepoRichEditor";

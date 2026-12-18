@@ -3,7 +3,6 @@
 // SPDX-FileCopyrightText: 2021 Graz University of Technology
 // SPDX-License-Identifier: MIT
 
-import React, { Component } from "react";
 import PropTypes from "prop-types";
 import { getIn, FieldArray } from "formik";
 import { Form, Label, List, Icon } from "semantic-ui-react";
@@ -23,144 +22,129 @@ function sortOptions(options) {
   );
 }
 
-class CreatibutorsFieldForm extends Component {
-  handleOnContributorChange = (selectedCreatibutor) => {
-    const { push: formikArrayPush } = this.props;
-    formikArrayPush(selectedCreatibutor);
-  };
+const CreatibutorsFieldForm = ({
+  form: { values, errors, initialErrors, initialValues },
+  push: formikArrayPush,
+  remove: formikArrayRemove,
+  replace: formikArrayReplace,
+  move: formikArrayMove,
+  name: fieldPath,
+  label = i18next.t("Creators"),
+  icon = "user",
+  roleOptions,
+  schema,
+  modal,
+  autocompleteNames = "search",
+  addButtonLabel,
+  required = false,
+  showRoleField = false,
+}) => {
+  const creatibutorsList = getIn(values, fieldPath, []);
+  const formikInitialValues = getIn(initialValues, fieldPath, []);
 
-  render() {
-    const {
-      form: { values, errors, initialErrors, initialValues },
-      remove: formikArrayRemove,
-      replace: formikArrayReplace,
-      move: formikArrayMove,
-      name: fieldPath,
-      label = i18next.t("Creators"),
-      icon = "user",
-      roleOptions,
-      schema,
-      modal,
-      autocompleteNames = "search",
-      addButtonLabel,
-      required = false,
-      showRoleField = false,
-    } = this.props;
+  const error = getIn(errors, fieldPath, null);
+  const initialError = getIn(initialErrors, fieldPath, null);
+  const creatibutorsError =
+    error || (creatibutorsList === formikInitialValues && initialError);
+  const arrayAddButtonLabel =
+    addButtonLabel || schema === "creators"
+      ? i18next.t("Add creator")
+      : i18next.t("Add contributor");
 
-    const creatibutorsList = getIn(values, fieldPath, []);
-    const formikInitialValues = getIn(initialValues, fieldPath, []);
+  const modalHeader =
+    modal || schema === "creators"
+      ? {
+          addLabel: i18next.t("Add creator"),
+          editLabel: i18next.t("Edit creator"),
+        }
+      : {
+          addLabel: i18next.t("Add contributor"),
+          editLabel: i18next.t("Edit contributor"),
+        };
+  return (
+    <DndProvider backend={HTML5Backend}>
+      <Form.Field
+        required={required}
+        className={creatibutorsError ? "error" : ""}
+      >
+        <FieldLabel htmlFor={fieldPath} label={label} icon={icon} />
+        <List>
+          {creatibutorsList.map((value, index) => {
+            const key = `${fieldPath}.${index}`;
+            const identifiersError =
+              creatibutorsError?.[index]?.person_or_org?.identifiers;
+            const displayName = creatibutorNameDisplay(value);
 
-    const error = getIn(errors, fieldPath, null);
-    const initialError = getIn(initialErrors, fieldPath, null);
-    const creatibutorsError =
-      error || (creatibutorsList === formikInitialValues && initialError);
-    const arrayAddButtonLabel =
-      addButtonLabel || schema === "creators"
-        ? i18next.t("Add creator")
-        : i18next.t("Add contributor");
-
-    const modalHeader =
-      modal || schema === "creators"
-        ? {
-            addLabel: i18next.t("Add creator"),
-            editLabel: i18next.t("Edit creator"),
+            return (
+              <CreatibutorsFieldItem
+                key={key}
+                identifiersError={identifiersError}
+                {...{
+                  displayName,
+                  index,
+                  roleOptions,
+                  schema,
+                  compKey: key,
+                  initialCreatibutor: value,
+                  removeCreatibutor: formikArrayRemove,
+                  replaceCreatibutor: formikArrayReplace,
+                  moveCreatibutor: formikArrayMove,
+                  addLabel: modalHeader.addLabel,
+                  editLabel: modalHeader.editLabel,
+                  autocompleteNames: autocompleteNames,
+                  showRoleField,
+                }}
+              />
+            );
+          })}
+        </List>
+        <CreatibutorsModal
+          onCreatibutorChange={formikArrayPush}
+          action="add"
+          addLabel={modalHeader.addLabel}
+          editLabel={modalHeader.editLabel}
+          roleOptions={sortOptions(roleOptions)}
+          schema={schema}
+          autocompleteNames={autocompleteNames}
+          trigger={
+            <Form.Button
+              className="array-field-add-button inline-block"
+              type="button"
+              icon
+              labelPosition="left"
+            >
+              <Icon name="add" />
+              {arrayAddButtonLabel}
+            </Form.Button>
           }
-        : {
-            addLabel: i18next.t("Add contributor"),
-            editLabel: i18next.t("Edit contributor"),
-          };
-    return (
-      <DndProvider backend={HTML5Backend}>
-        <Form.Field
-          required={required}
-          className={creatibutorsError ? "error" : ""}
-        >
-          <FieldLabel htmlFor={fieldPath} label={label} icon={icon} />
-          <List>
-            {creatibutorsList.map((value, index) => {
-              const key = `${fieldPath}.${index}`;
-              const identifiersError =
-                creatibutorsError?.[index]?.person_or_org?.identifiers;
-              const displayName = creatibutorNameDisplay(value);
-
-              return (
-                <CreatibutorsFieldItem
-                  key={key}
-                  identifiersError={identifiersError}
-                  {...{
-                    displayName,
-                    index,
-                    roleOptions,
-                    schema,
-                    compKey: key,
-                    initialCreatibutor: value,
-                    removeCreatibutor: formikArrayRemove,
-                    replaceCreatibutor: formikArrayReplace,
-                    moveCreatibutor: formikArrayMove,
-                    addLabel: modalHeader.addLabel,
-                    editLabel: modalHeader.editLabel,
-                    autocompleteNames: autocompleteNames,
-                    showRoleField,
-                  }}
-                />
-              );
-            })}
-          </List>
-          <CreatibutorsModal
-            onCreatibutorChange={this.handleOnContributorChange}
-            action="add"
-            addLabel={modalHeader.addLabel}
-            editLabel={modalHeader.editLabel}
-            roleOptions={sortOptions(roleOptions)}
-            schema={schema}
-            autocompleteNames={autocompleteNames}
-            trigger={
-              <Form.Button
-                className="array-field-add-button inline-block"
-                type="button"
-                icon
-                labelPosition="left"
-              >
-                <Icon name="add" />
-                {arrayAddButtonLabel}
-              </Form.Button>
-            }
-            showRoleField={showRoleField}
-          />
-          {creatibutorsError && typeof creatibutorsError == "string" && (
-            <Label pointing="left" prompt>
-              {creatibutorsError}
-            </Label>
-          )}
-        </Form.Field>
-      </DndProvider>
-    );
-  }
-}
-
-export class CreatibutorsFieldComponent extends Component {
-  render() {
-    const {
-      fieldPath,
-      autocompleteNames = "search",
-      required = false,
-    } = this.props;
-
-    return (
-      <FieldArray
-        name={fieldPath}
-        render={(formikProps) => (
-          <CreatibutorsFieldForm
-            autocompleteNames={autocompleteNames}
-            required={required}
-            {...formikProps}
-            {...this.props}
-          />
+          showRoleField={showRoleField}
+        />
+        {creatibutorsError && typeof creatibutorsError == "string" && (
+          <Label pointing="left" prompt>
+            {creatibutorsError}
+          </Label>
         )}
-      />
-    );
-  }
-}
+      </Form.Field>
+    </DndProvider>
+  );
+};
+
+export const CreatibutorsFieldComponent = (props) => {
+  const { fieldPath, autocompleteNames = "search", required = false } = props;
+  return (
+    <FieldArray
+      name={fieldPath}
+      render={(formikProps) => (
+        <CreatibutorsFieldForm
+          autocompleteNames={autocompleteNames}
+          required={required}
+          {...formikProps}
+          {...props}
+        />
+      )}
+    />
+  );
+};
 
 CreatibutorsFieldForm.propTypes = {
   /* eslint-disable react/require-default-props */

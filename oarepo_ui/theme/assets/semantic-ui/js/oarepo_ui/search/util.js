@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2024-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React from "react";
+import { Fragment } from "react";
 import _get from "lodash/get";
 import _camelCase from "lodash/camelCase";
-import ReactDOM from "react-dom";
+import { createRoot } from "react-dom/client";
 import { parametrize, overrideStore } from "react-overridable";
 import { SearchApp } from "@js/invenio_search_ui/components";
 import { ListItemContainer } from "./ResultsList";
@@ -43,9 +43,12 @@ export function parseSearchAppConfigs(
 export function createSearchAppsInit({
   componentOverrides = {},
   autoInit = true,
-  ContainerComponent = React.Fragment,
+  ContainerComponent = Fragment,
 } = {}) {
   const initSearchApp = async ({ rootEl, overridableIdPrefix, ...config }) => {
+    // same guard as invenio-search-ui: a container must not get a second root
+    if (rootEl.dataset.reactRootMounted) return;
+    rootEl.dataset.reactRootMounted = "true";
     const SearchAppSearchbarContainerWithConfig = parametrize(
       SearchAppSearchbarContainer,
       { appName: overridableIdPrefix }
@@ -85,15 +88,14 @@ export function createSearchAppsInit({
       overrideStore.add(id, component);
     }
 
-    ReactDOM.render(
+    createRoot(rootEl).render(
       <ContainerComponent>
         <SearchApp
           config={config}
           // Use appName to namespace application components when overriding
           appName={overridableIdPrefix}
         />
-      </ContainerComponent>,
-      rootEl
+      </ContainerComponent>
     );
   };
 

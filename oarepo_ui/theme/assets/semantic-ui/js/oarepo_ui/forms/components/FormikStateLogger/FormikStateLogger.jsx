@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2023-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React from "react";
 import { useFormikContext } from "formik";
 import { Message } from "semantic-ui-react";
 import PropTypes from "prop-types";
