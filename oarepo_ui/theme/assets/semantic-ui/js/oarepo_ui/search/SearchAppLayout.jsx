@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2023-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import _isEmpty from "lodash/isEmpty";
 import Overridable from "react-overridable";

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2023-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { useContext } from "react";
+import { useContext } from "react";
 import PropTypes from "prop-types";
 import { i18next } from "@translations/oarepo_ui/i18next";
 import { withState, buildUID as searchkitUID } from "react-searchkit";

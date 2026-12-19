@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2023-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React from "react";
 import PropTypes from "prop-types";
 import Overridable from "react-overridable";
 import { SearchBar } from "@js/invenio_search_ui/components";

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { useEffect, useCallback, useMemo } from "react";
+import { useEffect, useCallback, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { Grid, Header, Message, Transition } from "semantic-ui-react";
 import { useDispatch, useSelector } from "react-redux";
@@ -30,7 +30,7 @@ export const TabForm = ({ sections = [] }) => {
   const dispatch = useDispatch();
   const record = useSelector((state) => state.deposit.record);
   const actionState = useSelector((state) => state.deposit.actionState);
-  const [feedbackDismissed, setFeedbackDismissed] = React.useState(false);
+  const [feedbackDismissed, setFeedbackDismissed] = useState(false);
   useEffect(() => {
     setFeedbackDismissed(false);
   }, [actionState]);
@@ -57,15 +57,13 @@ export const TabForm = ({ sections = [] }) => {
   const params = new URLSearchParams(window.location.search);
   const initialTabKey = params.get("tab");
   const initialStep = sectionKeys.indexOf(initialTabKey);
-  const [activeStep, setActiveStepState] = React.useState(
-    Math.max(initialStep, 0)
-  );
-  const [contentVisible, setContentVisible] = React.useState(true);
+  const [activeStep, setActiveStepState] = useState(Math.max(initialStep, 0));
+  const [contentVisible, setContentVisible] = useState(true);
   // pending step is the step you are switching to. The issue is that when you switch from tabs that both contain
   // a component that is wrapped in dnd provider, the cleanup functionality does not work well, and then
   // you get HTML5 backend error (that you cannot have tow html5 backends). The solution is to fully unmount the content
   // the transition is just to make this less janky
-  const [pendingStep, setPendingStep] = React.useState(null);
+  const [pendingStep, setPendingStep] = useState(null);
 
   const { handleAction: handleSave } = useDepositFormAction({
     action: saveAction,

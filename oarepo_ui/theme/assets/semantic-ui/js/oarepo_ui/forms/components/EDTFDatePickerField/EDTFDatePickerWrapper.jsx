@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2024-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import DatePicker from "react-datepicker";
 import { useField } from "formik";
 import { DatePickerHeader } from "./DatePickerHeader";

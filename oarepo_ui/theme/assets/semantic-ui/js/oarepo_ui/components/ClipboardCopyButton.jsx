@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2025-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { initCopyButtons, deinitializeCopyButtons } from "./clipboard";
 import { i18next } from "@translations/oarepo_ui/i18next";
 import PropTypes from "prop-types";

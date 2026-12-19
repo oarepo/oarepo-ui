@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2024-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { useField, useFormikContext } from "formik";
 import PropTypes from "prop-types";
 import { Button, Form } from "semantic-ui-react";

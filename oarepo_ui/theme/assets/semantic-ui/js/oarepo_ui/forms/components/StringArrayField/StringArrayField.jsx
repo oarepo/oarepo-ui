@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2025-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React from "react";
+import { useRef, useEffect, Fragment } from "react";
 import PropTypes from "prop-types";
 import _isEmpty from "lodash/isEmpty";
 import { i18next } from "@translations/oarepo_ui/i18next";
@@ -34,9 +34,9 @@ export const StringArrayField = ({
     { label, required, helpText }
   );
   const fieldError = getIn(errors, fieldPath, null);
-  const hasBeenShown = React.useRef(false);
+  const hasBeenShown = useRef(false);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const existingValues = getIn(values, fieldPath, []);
 
     if (!hasBeenShown.current && _isEmpty(existingValues) && showEmptyValue) {
@@ -52,7 +52,7 @@ export const StringArrayField = ({
       <FieldArray
         name={fieldPath}
         render={(arrayHelpers) => (
-          <React.Fragment>
+          <Fragment>
             {getIn(values, fieldPath, []).map((item, index) => {
               const indexPath = `${fieldPath}.${index}`;
               const textInputError = Array.isArray(fieldError)
@@ -92,7 +92,7 @@ export const StringArrayField = ({
               <Icon name="add" />
               {addButtonLabel}
             </Form.Button>
-          </React.Fragment>
+          </Fragment>
         )}
       />
       {fieldError && typeof fieldError == "string" && (

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 
 import isEmpty from "lodash/isEmpty";
-import React from "react";
 import PropTypes from "prop-types";
 import { Label, Icon } from "semantic-ui-react";
 import { useFormikContext } from "formik";

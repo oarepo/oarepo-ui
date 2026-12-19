@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2025-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { Component } from "react";
+import { Component, Fragment } from "react";
 import {
   FormConfigProvider,
   FieldDataProvider,
@@ -142,11 +142,11 @@ export class DepositFormApp extends Component {
       useUppy,
       fileModification,
       sections,
-      useWizardForm,
+      useWizardForm = false,
       formTitle,
     } = this.props;
 
-    const Wrapper = ContainerComponent || React.Fragment;
+    const Wrapper = ContainerComponent || Fragment;
     return (
       <Wrapper>
         <Provider store={this.store}>
@@ -248,8 +248,4 @@ DepositFormApp.propTypes = {
   componentOverrides: PropTypes.object,
   useWizardForm: PropTypes.bool,
   formTitle: PropTypes.string,
-};
-
-DepositFormApp.defaultProps = {
-  useWizardForm: false,
 };

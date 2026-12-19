@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 
 import PropTypes from "prop-types";
-import React from "react";
 import { FieldLabel, RemoteSelectField } from "react-invenio-forms";
 import { Field, getIn } from "formik";
 import { i18next } from "@translations/oarepo_ui/i18next";

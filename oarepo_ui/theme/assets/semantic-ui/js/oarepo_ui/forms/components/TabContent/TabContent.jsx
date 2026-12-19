@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { Segment, Button, Icon, Message } from "semantic-ui-react";
 import PropTypes from "prop-types";
 import { useSelector } from "react-redux";
