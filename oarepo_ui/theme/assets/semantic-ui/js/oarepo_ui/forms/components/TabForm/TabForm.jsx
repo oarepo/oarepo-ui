@@ -75,7 +75,9 @@ export const TabForm = ({ sections = [] }) => {
     [visibleSections]
   );
   const sectionKeysRef = useRef(sectionKeys);
-  sectionKeysRef.current = sectionKeys;
+  useEffect(() => {
+    sectionKeysRef.current = sectionKeys;
+  }, [sectionKeys]);
 
   // The section the user is looking at is tracked by key, never by position.
   const [trackedSection, setTrackedSection] = useState(() => {
