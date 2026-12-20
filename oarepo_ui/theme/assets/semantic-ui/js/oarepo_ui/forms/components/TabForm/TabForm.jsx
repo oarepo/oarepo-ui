@@ -226,7 +226,7 @@ export const TabForm = ({ sections = [] }) => {
   }
   else if (visibleSections.length === 0) {
     return (
-      <Message data-testid="tab-form-no-sections">
+      <Message data-testid="tab-form-no-visible-sections">
         <Message.Header>{i18next.t("No sections visible")}</Message.Header>
         <p>{i18next.t("All sections are hidden, at least one section should be visible to render the TabForm.")}</p>
       </Message>
