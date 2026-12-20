@@ -145,15 +145,19 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
                 view = getattr(self, route_name)
                 methods = getattr(view, "_http_methods", ["GET"])
                 if len(methods) > 1:
-                    routes.append(multiple_methods_route(methods, route_url_with_prefix, view))
+                    routes.append(
+                        multiple_methods_route(methods, route_url_with_prefix, view)
+                    )
                 else:
                     routes.append(route(methods[0], route_url_with_prefix, view))
         for route_name, config_route_url in self.config.config_routes.items():
             if config_route_url:
-                config_route_url_with_prefix = "{config_prefix}/{url_prefix}/{route}".format(
-                    config_prefix=self.config.config_url_prefix.rstrip("/"),
-                    url_prefix=self.config.url_prefix.strip("/"),
-                    route=config_route_url.lstrip("/"),
+                config_route_url_with_prefix = (
+                    "{config_prefix}/{url_prefix}/{route}".format(
+                        config_prefix=self.config.config_url_prefix.rstrip("/"),
+                        url_prefix=self.config.url_prefix.strip("/"),
+                        route=config_route_url.lstrip("/"),
+                    )
                 )
             else:
                 config_route_url_with_prefix = "{config_prefix}/{url_prefix}".format(
@@ -161,7 +165,9 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
                     url_prefix=self.config.url_prefix.strip("/"),
                 )
 
-            routes.append(route("GET", config_route_url_with_prefix, getattr(self, route_name)))
+            routes.append(
+                route("GET", config_route_url_with_prefix, getattr(self, route_name))
+            )
 
         return routes
 
@@ -184,7 +190,9 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
     def _record_from_service_result(self, result: RecordItem) -> Record:
         return record_from_result(result)
 
-    def _prepare_files(self, files: FileList, media_files: FileList) -> tuple[dict | None, dict | None]:
+    def _prepare_files(
+        self, files: FileList, media_files: FileList
+    ) -> tuple[dict | None, dict | None]:
         """Convert FileList objects to dictionaries for rendering."""
         files_dict = None if files is None else files.to_dict()
         media_files_dict = None if media_files is None else media_files.to_dict()
@@ -213,14 +221,18 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
         if current_user.is_authenticated:
             return cast(
                 "str|None",
-                current_user_resources.users_service.links_item_tpl.expand(g.identity, current_user).get("avatar"),
+                current_user_resources.users_service.links_item_tpl.expand(
+                    g.identity, current_user
+                ).get("avatar"),
             )
         return None
 
     def _validate_draft_preview(self, record: RecordItem) -> None:
         """Validate draft structure."""
         try:
-            self.api_service.validate_draft(g.identity, record.id, ignore_field_permissions=True)
+            self.api_service.validate_draft(
+                g.identity, record.id, ignore_field_permissions=True
+            )
         except ValidationError:
             abort(404)
 
@@ -254,7 +266,12 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
         if record is not None and emitter is not None:
             emitter(current_app, record=record_from_result(record), via_api=False)
 
-        record_owner = record_ui.get("expanded", {}).get("parent", {}).get("access", {}).get("owned_by", {})
+        record_owner = (
+            record_ui.get("expanded", {})
+            .get("parent", {})
+            .get("access", {})
+            .get("owned_by", {})
+        )
         # TODO: implement communities & community theme
         resolved_community, resolved_community_ui = None, None
 
@@ -334,34 +351,48 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
         **kwargs: Any,
     ) -> Response:
         """Record detail page (aka landing page) adapted from invenio-app-rdm view."""
-        return self._detail(record, files, media_files, is_preview, include_deleted, **kwargs)
+        return self._detail(
+            record, files, media_files, is_preview, include_deleted, **kwargs
+        )
 
     @pass_route_args("view")
     @pass_record_latest
-    def record_latest(self, record: RecordItem, **kwargs: Any) -> Response:  # noqa: ARG002
+    def record_latest(
+        self, record: RecordItem, **kwargs: Any
+    ) -> Response:  # noqa: ARG002
         """Redirect to record's latest version page."""
         return redirect(cast("str", record.links.get("self_html")), code=302)
 
     @pass_route_args("view", "file_view")
-    def published_file_preview(self, pid_value: str, filepath: str, **kwargs: Any) -> Response:
+    def published_file_preview(
+        self, pid_value: str, filepath: str, **kwargs: Any
+    ) -> Response:
         """Return file preview for published record."""
         record = self._get_record(pid_value, allow_draft=False, **kwargs)
         return self._file_preview(record, pid_value, filepath)
 
     @pass_route_args("view", "file_view")
-    def draft_file_preview(self, pid_value: str, filepath: str, **kwargs: Any) -> Response:
+    def draft_file_preview(
+        self, pid_value: str, filepath: str, **kwargs: Any
+    ) -> Response:
         """Return file preview for draft record."""
         record = self._get_record(pid_value, allow_draft=True, **kwargs)
         return self._file_preview(record, pid_value, filepath)
 
-    def _file_preview(self, record: RecordItem, pid_value: str, filepath: str) -> Response:
+    def _file_preview(
+        self, record: RecordItem, pid_value: str, filepath: str
+    ) -> Response:
         if not self.config.model:
-            raise RuntimeError(f"Model {self.config.model_name} not registered. File cannot be previewed.")
+            raise RuntimeError(
+                f"Model {self.config.model_name} not registered. File cannot be previewed."
+            )
 
         file_service = self.config.model.file_service
         if file_service is None:
             return Response(
-                _("File preview requested but file service is not available on the model"),
+                _(
+                    "File preview requested but file service is not available on the model"
+                ),
                 status=HTTPStatus.NOT_FOUND,
             )
         file_metadata = file_service.read_file_metadata(g.identity, pid_value, filepath)
@@ -372,7 +403,9 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
 
         # Find a suitable previewer
         fileobj = PreviewFile(file_metadata, pid_value, record, url)
-        for plugin in current_previewer.iter_previewers(previewers=[file_previewer] if file_previewer else None):
+        for plugin in current_previewer.iter_previewers(
+            previewers=[file_previewer] if file_previewer else None
+        ):
             if plugin.can_preview(fileobj):
                 return cast("Response", plugin.preview(fileobj))
 
@@ -396,12 +429,19 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
         try:
             service = self.api_service
             if allow_draft:
-                return cast("RecordItem", service.read_draft(g.identity, pid_value, expand=True))
+                return cast(
+                    "RecordItem", service.read_draft(g.identity, pid_value, expand=True)
+                )
             if include_deleted and isinstance(service, RDMRecordService):
                 # only the RDM service's ``read`` supports deleted records
                 return cast(
                     "RecordItem",
-                    service.read(g.identity, pid_value, expand=True, include_deleted=include_deleted),
+                    service.read(
+                        g.identity,
+                        pid_value,
+                        expand=True,
+                        include_deleted=include_deleted,
+                    ),
                 )
             return service.read(g.identity, pid_value, expand=True)
         except PermissionDenied as e:
@@ -415,7 +455,9 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
             return redirect(path_with_slash, code=302)
         return redirect(path_with_slash + "?" + split_path[1], code=302)
 
-    def _search(self, page: int = 1, size: int = 10, **kwargs: Any) -> ResponseReturnValue:
+    def _search(
+        self, page: int = 1, size: int = 10, **kwargs: Any
+    ) -> ResponseReturnValue:
         """Return search page (core logic without decorators)."""
         pagination = Pagination(
             size,
@@ -438,7 +480,9 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
                 "overridableIdPrefix": overridable_id_prefix,
                 "allowedHtmlTags": ["sup", "sub", "em", "strong"],
                 "ignoredSearchFilters": self.config.ignored_search_filters(),
-                "additionalFilterLabels": self.config.additional_filter_labels(filters=kwargs.get("facets", {})),
+                "additionalFilterLabels": self.config.additional_filter_labels(
+                    filters=kwargs.get("facets", {})
+                ),
             },
         }
 
@@ -457,7 +501,9 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
 
         search_config = partial(self.config.search_app_config, **search_options)
 
-        search_app_config = search_config(app_id=self.config.application_id.capitalize())
+        search_app_config = search_config(
+            app_id=self.config.application_id.capitalize()
+        )
 
         render_kwargs: dict[str, Any] = {
             "search_app_config": search_app_config,
@@ -476,7 +522,9 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
         )
 
     @pass_query_args("search")
-    def search(self, page: int = 1, size: int = 10, **kwargs: Any) -> ResponseReturnValue:
+    def search(
+        self, page: int = 1, size: int = 10, **kwargs: Any
+    ) -> ResponseReturnValue:
         """Return search page."""
         return self._search(page, size, **kwargs)
 
@@ -545,14 +593,18 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
         extra_context: dict[str, Any] = {}
 
         community_ui = None
-        community = record.get("expanded", {}).get("parent", {}).get("review", {}).get("receiver") or record.get(
-            "expanded", {}
-        ).get("parent", {}).get("communities", {}).get("default")
+        community = record.get("expanded", {}).get("parent", {}).get("review", {}).get(
+            "receiver"
+        ) or record.get("expanded", {}).get("parent", {}).get("communities", {}).get(
+            "default"
+        )
 
         if community:
             # TODO: handle deleted community
             try:
-                community = current_communities.service.read(id_=community["id"], identity=g.identity)
+                community = current_communities.service.read(
+                    id_=community["id"], identity=g.identity
+                )
                 community_ui = UICommunityJSONSerializer().dump_obj(community.to_dict())
             except CommunityDeletedError:
                 pass
@@ -582,6 +634,7 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
             "community_ui": community_ui,
             "community_use_jinja_header": False,
             "files": files_dict,
+            "preselectedCommunity": community_ui,
             "searchbar_config": {
                 "searchUrl": url_for(f"{self.config.blueprint_name}.search"),
             },
@@ -639,8 +692,12 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
     ) -> Response:
         """Return edit page for a record."""
         service = self.api_service
-        can_edit_draft = service.check_permission(g.identity, "update_draft", record=record_from_result(draft))
-        can_preview_draft = service.check_permission(g.identity, "preview", record=record_from_result(draft))
+        can_edit_draft = service.check_permission(
+            g.identity, "update_draft", record=record_from_result(draft)
+        )
+        can_preview_draft = service.check_permission(
+            g.identity, "preview", record=record_from_result(draft)
+        )
         if not can_edit_draft:
             if can_preview_draft:
                 return redirect(draft["links"]["preview_html"])
@@ -663,7 +720,9 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
         """
         tmpl = self.config.templates.get(template_type, default_macro)
         if not tmpl:
-            raise KeyError(f"Template {template_type} not found and default macro was not provided.")
+            raise KeyError(
+                f"Template {template_type} not found and default macro was not provided."
+            )
         return tmpl
 
     def _get_form_config(self, identity: Identity, **kwargs: Any) -> dict[str, Any]:
@@ -689,7 +748,9 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
             )
 
         if not self.config.model:
-            raise RuntimeError(f"Model {self.config.model_name} not registered, cannot resolve create URL")
+            raise RuntimeError(
+                f"Model {self.config.model_name} not registered, cannot resolve create URL"
+            )
 
         create_url = self.config.model.api_url("create", **kwargs)
 
@@ -769,7 +830,9 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
     ) -> ResponseReturnValue:
         """Return create page for a record."""
         if not self.has_deposit_permissions(g.identity):
-            raise PermissionDeniedError(_("User does not have permission to create a record."))
+            raise PermissionDeniedError(
+                _("User does not have permission to create a record.")
+            )
         return self._create(community, community_ui, **kwargs)
 
     def has_deposit_permissions(self, identity: Identity) -> bool:
@@ -782,7 +845,9 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
         # and if so, use it, otherwise use the generic "can_create" permission
         permission_policy = self.api_service.permission_policy("view_deposit_page")
         if hasattr(permission_policy, "can_view_deposit_page"):
-            return self.api_service.check_permission(identity, "view_deposit_page", record=None)
+            return self.api_service.check_permission(
+                identity, "view_deposit_page", record=None
+            )
         return self.api_service.check_permission(identity, "create", record=None)
 
     @property
@@ -800,17 +865,23 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
             raise RuntimeError(f"Model {self.config.model_name} not registered.")
         return self.config.model.service_config
 
-    def expand_detail_links(self, identity: Identity, record: RecordItem) -> dict[str, str]:
+    def expand_detail_links(
+        self, identity: Identity, record: RecordItem
+    ) -> dict[str, str]:
         """Get links for a detail result item using the configured template.
 
         :param identity: User identity object.
         :param record: Record object.
         :return: Dictionary of expanded links.
         """
-        tpl = LinksTemplate(self.config.ui_links_item, {"url_prefix": self.config.url_prefix})
+        tpl = LinksTemplate(
+            self.config.ui_links_item, {"url_prefix": self.config.url_prefix}
+        )
         return tpl.expand(identity, record_from_result(record))
 
-    def expand_search_links(self, identity: Identity, pagination: Pagination, **kwargs: Any) -> dict[str, str]:
+    def expand_search_links(
+        self, identity: Identity, pagination: Pagination, **kwargs: Any
+    ) -> dict[str, str]:
         """Get links for a search result item using the configured template.
 
         :param identity: User identity object.
@@ -874,7 +945,9 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
         if record_doi:
             record_doi = to_url(record_doi, "doi", url_scheme="https")
 
-        tombstone_url = record_doi or record_dict.get("links", {}).get("self_html", None)
+        tombstone_url = record_doi or record_dict.get("links", {}).get(
+            "self_html", None
+        )
 
         tombstone_dict = {}
         if record_tombstone:
