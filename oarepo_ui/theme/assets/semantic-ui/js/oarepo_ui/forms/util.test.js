@@ -15,6 +15,7 @@ import {
   computeSectionCompletion,
   computeFilesSectionCompletion,
   isSectionHidden,
+  isSectionReadOnly,
   getVisibleSections,
   resolveActiveSectionKey,
 } from "./util";
@@ -1152,6 +1153,114 @@ describe("isSectionHidden", () => {
     expect(isSectionHidden({ hidden: ({ record }) => !!record?.gone })).toBe(
       false
     );
+  });
+});
+
+describe("isSectionReadOnly", () => {
+  it("leaves a section that does not say otherwise editable", () => {
+    expect(isSectionReadOnly({ key: "basic" })).toBe(false);
+    expect(isSectionReadOnly({ key: "basic", readOnly: false })).toBe(false);
+    expect(isSectionReadOnly(undefined)).toBe(false);
+    expect(isSectionReadOnly(null)).toBe(false);
+    expect(isSectionReadOnly()).toBe(false);
+  });
+
+  it("marks a section read-only on a static `readOnly: true`", () => {
+    expect(isSectionReadOnly({ key: "community", readOnly: true })).toBe(true);
+  });
+
+  it("answers with a real boolean, whatever `readOnly` holds", () => {
+    expect(isSectionReadOnly({ readOnly: "yes" })).toBe(true);
+    expect(isSectionReadOnly({ readOnly: 0 })).toBe(false);
+    expect(isSectionReadOnly({ readOnly: "" })).toBe(false);
+    expect(isSectionReadOnly({ readOnly: null })).toBe(false);
+    expect(isSectionReadOnly({ readOnly: () => "truthy" })).toBe(true);
+    expect(isSectionReadOnly({ readOnly: () => undefined })).toBe(false);
+  });
+
+  it("hands a function `readOnly` the same context `hidden` gets", () => {
+    const context = {
+      formikValues: { metadata: {} },
+      reduxState: { deposit: {} },
+      record: { is_published: false },
+      initialRecord: { is_draft: true },
+    };
+    const readOnly = jest.fn(() => true);
+    isSectionReadOnly({ readOnly }, context);
+    expect(readOnly).toHaveBeenCalledWith(context);
+  });
+
+  it("reads the pieces a section is meant to decide on", () => {
+    const section = {
+      readOnly: ({ formikValues, reduxState, record, initialRecord }) =>
+        !!formikValues.metadata?.review?.locked ||
+        !!reduxState.deposit.review?.locked ||
+        !!record?.is_published ||
+        !!initialRecord?.is_published,
+    };
+    const empty = {
+      formikValues: { metadata: {} },
+      reduxState: { deposit: {} },
+      record: {},
+      initialRecord: {},
+    };
+    const withFormik = {
+      ...empty,
+      formikValues: { metadata: { review: { locked: true } } },
+    };
+    const withRedux = {
+      ...empty,
+      reduxState: { deposit: { review: { locked: true } } },
+    };
+    expect(isSectionReadOnly(section, empty)).toBe(false);
+    expect(isSectionReadOnly(section, withFormik)).toBe(true);
+    expect(isSectionReadOnly(section, withRedux)).toBe(true);
+    expect(
+      isSectionReadOnly(section, { ...empty, record: { is_published: true } })
+    ).toBe(true);
+    expect(
+      isSectionReadOnly(section, {
+        ...empty,
+        initialRecord: { is_published: true },
+      })
+    ).toBe(true);
+  });
+
+  it("decides again on every call, so a section can lock while the form is open", () => {
+    // how ccmm's community section behaves: editable until the community is
+    // decided, then read-only, without the form being re-mounted
+    const section = {
+      readOnly: ({ reduxState }) => !!reduxState.deposit.review?.locked,
+    };
+    const open = { reduxState: { deposit: {} } };
+    const locked = { reduxState: { deposit: { review: { locked: true } } } };
+    expect(isSectionReadOnly(section, open)).toBe(false);
+    expect(isSectionReadOnly(section, locked)).toBe(true);
+    expect(isSectionReadOnly(section, open)).toBe(false);
+  });
+
+  it("evaluates a function `readOnly` against an empty context when none is given", () => {
+    expect(
+      isSectionReadOnly({ readOnly: ({ record }) => !!record?.is_published })
+    ).toBe(false);
+  });
+
+  it("hides nothing: a read-only section stays visible and stays active", () => {
+    // the documented difference from `hidden` - read-only is a flag handed to
+    // the section component, not a filter on the form
+    const sections = [{ key: "basic" }, { key: "community", readOnly: true }];
+    const visible = getVisibleSections(sections);
+    expect(visible.map((s) => s.key)).toEqual(["basic", "community"]);
+    expect(resolveActiveSectionKey(sections, visible, "community")).toBe(
+      "community"
+    );
+  });
+
+  it("yields to `hidden`, which drops the section whatever it says about editing", () => {
+    const section = { key: "dmp", readOnly: true, hidden: true };
+    expect(isSectionReadOnly(section)).toBe(true);
+    expect(isSectionHidden(section)).toBe(true);
+    expect(getVisibleSections([section])).toEqual([]);
   });
 });
 
