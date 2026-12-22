@@ -15,6 +15,9 @@
 #   ./run.sh test          # runs: oarepo-cli library test
 #   ./run.sh self-update   # removes .tools/venv and reinstalls oarepo-cli
 #
+# To switch oarepo-cli to another major version, edit OAREPO_CLI_VERSION below
+# (or override it from the environment); the next run reinstalls .tools/venv.
+#
 
 set -euo pipefail
 
@@ -25,10 +28,14 @@ set -euo pipefail
 export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL:-https://gitlab.cesnet.cz/api/v4/projects/1408/packages/pypi/simple}"
 export PIP_EXTRA_INDEX_URL="${PIP_EXTRA_INDEX_URL:-https://gitlab.cesnet.cz/api/v4/projects/1408/packages/pypi/simple}"
 
+# oarepo-cli versions to use (a pip version specifier).
+OAREPO_CLI_VERSION="${OAREPO_CLI_VERSION:->=14.0.0.dev0,<15}"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOOLS_DIR="${SCRIPT_DIR}/.tools"
 VENV_DIR="${TOOLS_DIR}/venv"
 OAREPO_CLI="${VENV_DIR}/bin/oarepo-cli"
+VERSION_STAMP="${VENV_DIR}/.oarepo-cli-version"
 
 # Handle self-update: remove venv and reinstall
 if [[ "${1:-}" == "self-update" ]]; then
@@ -38,6 +45,12 @@ if [[ "${1:-}" == "self-update" ]]; then
         rm -rf "${TOOLS_DIR}"
     fi
     shift  # Remove "self-update" from arguments
+fi
+
+# Reinstall when OAREPO_CLI_VERSION changed since the last install
+if [[ -f "${OAREPO_CLI}" ]] && [[ "$(cat "${VERSION_STAMP}" 2>/dev/null)" != "${OAREPO_CLI_VERSION}" ]]; then
+    echo "🔄 OAREPO_CLI_VERSION changed to ${OAREPO_CLI_VERSION}, reinstalling oarepo-cli..." >&2
+    rm -rf "${TOOLS_DIR}"
 fi
 
 # Check if we need to set up the venv
@@ -57,11 +70,12 @@ if [[ ! -d "${TOOLS_DIR}" ]] || [[ ! -f "${OAREPO_CLI}" ]]; then
 
     # Create venv with uv
     echo "   Creating virtual environment in ${VENV_DIR}..." >&2
-    uv venv "${VENV_DIR}" --python 3.14
+    uv venv --clear "${VENV_DIR}" --python 3.14
 
     # Install oarepo-cli
-    echo "   Installing oarepo-cli..." >&2
-    uv pip install --python "${VENV_DIR}/bin/python" oarepo-cli
+    echo "   Installing oarepo-cli${OAREPO_CLI_VERSION}..." >&2
+    uv pip install --python "${VENV_DIR}/bin/python" "oarepo-cli${OAREPO_CLI_VERSION}"
+    echo "${OAREPO_CLI_VERSION}" > "${VERSION_STAMP}"
 
     echo "✅ oarepo-cli setup complete!" >&2
 fi
