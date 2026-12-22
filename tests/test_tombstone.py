@@ -75,6 +75,17 @@ def test_visible_tombstone_is_gone(app, simple_model_ui_resource, spam_reason, r
     assert rendered[0]["tombstone"]["Note"] == "e2e"
 
 
+@pytest.mark.parametrize("tombstone", [{}, {"removal_reason": None}])
+def test_tombstone_with_missing_data(app, simple_model_ui_resource, rendered, monkeypatch, tombstone):
+    # RDM leaves removal_reason out when none was given
+    record = {**deleted_record(is_visible=True), "tombstone": {"is_visible": True, **tombstone}}
+    with app.test_request_context():
+        _body, status = tombstone_response(simple_model_ui_resource, monkeypatch, record)
+    assert status == HTTPStatus.GONE
+    assert rendered[0]["tombstone"]["Removal reason"] == ""
+    assert rendered[0]["tombstone"]["Citation text"] == ""
+
+
 def test_hidden_tombstone_is_not_found(app, simple_model_ui_resource, spam_reason, rendered, monkeypatch):
     with app.test_request_context():
         _body, status = tombstone_response(simple_model_ui_resource, monkeypatch, deleted_record(is_visible=False))
