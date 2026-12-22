@@ -14,6 +14,7 @@ import _isDate from "lodash/isDate";
 import _isRegExp from "lodash/isRegExp";
 import _forOwn from "lodash/forOwn";
 import _isEmpty from "lodash/isEmpty";
+import _omit from "lodash/omit";
 
 /**
  * Merges model field data with component prop overrides.
@@ -304,6 +305,31 @@ export function flattenToPathValueArray(obj, prefix = "", res = []) {
   }
   return res;
 }
+
+/**
+ * Lists the fields with errors. When a request fails without field errors, the
+ * form keeps its whole response ({ error_id, message, status }) as the errors:
+ * those keys are not fields.
+ *
+ * @param {Object} errors - The `deposit.errors` of the form state
+ * @returns {Array<{fieldPath: string, value: string|Object}>} Array of flattened errors
+ */
+export const getFieldErrors = (errors) =>
+  flattenToPathValueArray(_omit(errors, ["error_id", "message", "status"]));
+
+/**
+ * Returns the message of a failed request, with the ID that finds the error in
+ * the server log.
+ *
+ * @param {Object} errors - The `deposit.errors` of the form state
+ * @returns {string|undefined} The message, if the backend sent one
+ */
+export const getBackendErrorMessage = (errors) => {
+  const message = errors.message || errors._schema;
+  return message && errors.error_id
+    ? `${message} (ID: ${errors.error_id})`
+    : message;
+};
 
 /**
  * Recursively traverses an object to find all errors (both old and new format).
