@@ -5,6 +5,8 @@ import {
   findSectionIndexForFieldPath,
   isErrorObject,
   flattenToPathValueArray,
+  getFieldErrors,
+  getBackendErrorMessage,
   findErrorObjects,
   getSubfieldErrors,
   categorizeErrors,
@@ -113,6 +115,29 @@ describe("isErrorObject", () => {
 
   it("returns false for numbers", () => {
     expect(isErrorObject(42)).toBe(false);
+  });
+});
+
+describe("errors of a failed request", () => {
+  const response = {
+    error_id: "ef255509",
+    message: "Internal server error",
+    status: 500,
+  };
+
+  it("does not list the response as fields", () => {
+    expect(getFieldErrors(response)).toEqual([]);
+    expect(getBackendErrorMessage(response)).toBe(
+      "Internal server error (ID: ef255509)"
+    );
+  });
+
+  it("keeps listing field errors", () => {
+    const errors = { metadata: { title: "Required" } };
+    expect(getFieldErrors(errors)).toEqual([
+      { fieldPath: "metadata.title", value: "Required" },
+    ]);
+    expect(getBackendErrorMessage(errors)).toBeUndefined();
   });
 });
 
