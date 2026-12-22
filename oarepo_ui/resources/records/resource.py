@@ -845,7 +845,7 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
         :param error: Exception containing record info.
         :param args: Additional arguments.
         :param kwargs: Additional keyword arguments.
-        :return: Rendered tombstone page.
+        :return: Rendered tombstone page with status 410, or a not found page if the tombstone is hidden.
         """
         try:
             record_attr = getattr(error, "record", None)
@@ -870,6 +870,9 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
 
         # TODO: convert this into a marshmallow schema
         record_tombstone = record_dict.get("tombstone", None)
+        if record_tombstone and not record_tombstone.get("is_visible", True):
+            return not_found_error(error)
+
         record_doi = record_dict.get("pids", {}).get("doi", {}).get("identifier", None)
         if record_doi:
             record_doi = to_url(record_doi, "doi", url_scheme="https")
@@ -891,9 +894,12 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
             "tombstone": tombstone_dict,
             "model_name": self.config.model_name,
         }
-        return current_oarepo_ui.catalog.render(
-            self.get_jinjax_macro("tombstone", default_macro="Tombstone"),
-            **tombstone_render_kwargs,
+        return (
+            current_oarepo_ui.catalog.render(
+                self.get_jinjax_macro("tombstone", default_macro="Tombstone"),
+                **tombstone_render_kwargs,
+            ),
+            HTTPStatus.GONE,
         )
 
     def not_found(
