@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2023-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { ArrayField } from "react-invenio-forms";
 import { Form } from "semantic-ui-react";

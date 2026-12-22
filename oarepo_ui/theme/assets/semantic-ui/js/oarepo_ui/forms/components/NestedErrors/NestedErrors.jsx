@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2025-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React from "react";
+import { Fragment } from "react";
 import { useFormikContext, getIn } from "formik";
 import { Label } from "semantic-ui-react";
 import { useFieldData } from "../../hooks";
@@ -38,7 +38,7 @@ export const NestedErrors = ({ fieldPath }) => {
 
   return (
     nestedErrors?.length > 0 && (
-      <React.Fragment>
+      <Fragment>
         <Label className="rel-mb-1 mt-0" prompt pointing="above">
           {nestedErrors.map((nestedError) => (
             <p key={nestedError.errorPath}>
@@ -47,7 +47,7 @@ export const NestedErrors = ({ fieldPath }) => {
           ))}
         </Label>
         <br />
-      </React.Fragment>
+      </Fragment>
     )
   );
 };

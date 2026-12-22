@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import PropTypes from "prop-types";
-import React, { useContext } from "react";
+import { useContext } from "react";
 import Overridable from "react-overridable";
 import { Item, Grid, Icon, Label } from "semantic-ui-react";
 import { AppContext, withState } from "react-searchkit";

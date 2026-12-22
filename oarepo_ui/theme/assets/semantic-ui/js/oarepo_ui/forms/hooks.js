@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2023-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import * as React from "react";
 import axios from "axios";
 import {
   useEffect,
@@ -194,7 +193,7 @@ export const useSuggestionApi = ({
   // Inspired by: https://dev.to/alexdrocks/using-lodash-debounce-with-react-hooks-for-an-async-data-fetching-input-2p4g
   const [didMount, setDidMount] = useState(false);
 
-  const fetchSuggestions = React.useCallback(
+  const fetchSuggestions = useCallback(
     (cancelToken) => {
       setLoading(true);
       setNoResults(false);
@@ -256,7 +255,7 @@ export const useSuggestionApi = ({
     };
   }, [debouncedSearch]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!didMount) {
       // required to not call Suggestion API on initial render
       setDidMount(true);
@@ -277,7 +276,7 @@ export const useSuggestionApi = ({
     debouncedSearch,
   ]);
 
-  const executeSearch = React.useCallback(
+  const executeSearch = useCallback(
     (searchQuery) => {
       const newQuery = preSearchChange(searchQuery);
       // If there is no query change, then keep prevState suggestions

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2024-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "semantic-ui-react";
 import PropTypes from "prop-types";
 import { TextField } from "react-invenio-forms";

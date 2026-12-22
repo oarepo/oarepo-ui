@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2024-2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { Grid, Sticky, Card, Header } from "semantic-ui-react";
 import { useSelector } from "react-redux";
@@ -80,8 +80,8 @@ WizardFormLayout.propTypes = {
 };
 
 export const MonolithFormLayout = ({ record, overridableIdPrefix }) => {
-  const sidebarRef = React.useRef(null);
-  const formFeedbackRef = React.useRef(null);
+  const sidebarRef = useRef(null);
+  const formFeedbackRef = useRef(null);
 
   return (
     <Grid>

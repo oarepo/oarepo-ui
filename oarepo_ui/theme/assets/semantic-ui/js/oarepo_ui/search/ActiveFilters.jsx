@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 
 import PropTypes from "prop-types";
-import React from "react";
 import _groupBy from "lodash/groupBy";
 import _map from "lodash/map";
 import { Label, Icon } from "semantic-ui-react";
