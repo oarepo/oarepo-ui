@@ -11,7 +11,7 @@ import React, {
 import PropTypes from "prop-types";
 import { i18next } from "@translations/oarepo_ui/i18next";
 import { Grid, Header, Message, Transition } from "semantic-ui-react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector, shallowEqual } from "react-redux";
 import { save } from "@js/invenio_rdm_records/src/deposit/state/actions/deposit";
 import {
   useDepositFormAction,
@@ -66,16 +66,26 @@ export const TabForm = ({ sections = [] }) => {
   // error panel and next/back - receives this filtered list, so `activeStep`
   // always indexes into the visible sections and never into a hidden one.
   // We also compute if the given section is `readOnly`, this behaviour is used and explained in `TabContent.jsx`.
-  const visibleSections = useMemo(
-    () =>
-      resolveVisibleSections(sections, {
-        formikValues: values,
-        reduxState,
-        record,
-        initialRecord,
-      }),
-    [sections, values, reduxState, record, initialRecord]
-  );
+  const previousVisibleSectionsRef = useRef([]);
+  const visibleSections = useMemo(() => {
+    const next = resolveVisibleSections(sections, {
+      formikValues: values,
+      reduxState,
+      record,
+      initialRecord,
+    });
+
+    const previous = previousVisibleSectionsRef.current;
+    const anyChange =
+      next.length === previous.length &&
+      next.every((section, i) => shallowEqual(section, previous[i]));
+
+    if (!anyChange) {
+      previousVisibleSectionsRef.current = next;
+    }
+
+    return previousVisibleSectionsRef.current;
+  }, [sections, values, reduxState, record, initialRecord]);
 
   const sectionKeys = useMemo(
     () => visibleSections.map((s) => s.key),
