@@ -901,10 +901,11 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
 
         tombstone_dict = {}
         if record_tombstone:
+            reason_id = (record_tombstone.get("removal_reason") or {}).get("id")
             tombstone_dict = {
-                "Removal reason": removal_reason_title(record_tombstone["removal_reason"]["id"]),
+                "Removal reason": removal_reason_title(reason_id) if reason_id else "",
                 "Note": record_tombstone.get("note", ""),
-                "Citation text": record_tombstone["citation_text"],
+                "Citation text": record_tombstone.get("citation_text", ""),
                 "URL": tombstone_url,
             }
 
