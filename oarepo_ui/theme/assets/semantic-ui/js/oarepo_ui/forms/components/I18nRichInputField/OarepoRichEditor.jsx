@@ -18,7 +18,8 @@ export const OarepoRichEditor = ({ fieldPath, editorConfig = {} }) => {
   return (
     <RichEditor
       initialValue={fieldValue}
-      inputValue={() => fieldValue}
+      // the default is an empty string, which clears the editor on a re-render
+      inputValue={null}
       optimized
       onBlur={(event, editor) => {
         const cleanedContent = sanitizeInput(editor.getContent());
