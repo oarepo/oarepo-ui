@@ -313,7 +313,7 @@ export const getVisibleSections = (sections = [], context = {}) =>
 export const resolveActiveSectionKey = (
   sections = [],
   visibleSections = [],
-  activeKey = null,
+  activeKey = null
 ) => {
   if (visibleSections.length === 0) return null;
 
@@ -339,7 +339,7 @@ export const resolveActiveSectionKey = (
  * `readOnly` can be a boolean, or a function receiving
  * `{ formikValues, reduxState, record, initialRecord }` and returning a
  * boolean. Nothing is hidden or disabled by it: the section is still rendered and its values stay in the form.
- * 
+ *
  * `TabContent` evaluates it and passes the result to the section component as the `readOnly`
  * prop, and the section decides what read-only looks like. A section that
  * ignores the prop stays editable.
@@ -362,6 +362,18 @@ export const isSectionReadOnly = (section, context = {}) => {
   }
   return !!section.readOnly;
 };
+
+/**
+ * Iterates through sections, filters out hidden sections and for the visible sections computes if section is read-only or not.
+ * @param {*} sections - Sections
+ * @param {*} context - Evaluation context passed to a function `readOnly`
+ * @returns visible sections with resolved `readOnly` field
+ */
+export const resolveVisibleSections = (sections = [], context = {}) =>
+  getVisibleSections(sections, context).map((section) => ({
+    ...section,
+    readOnly: isSectionReadOnly(section, context),
+  }));
 
 /**
  * Checks if an object is an error leaf node in the new error format.

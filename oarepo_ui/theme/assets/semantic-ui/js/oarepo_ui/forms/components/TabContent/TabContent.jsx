@@ -10,7 +10,6 @@ import Overridable from "react-overridable";
 import { ErrorBoundary } from "react-error-boundary";
 import { useFormikContext } from "formik";
 import { useInitialRecord, useFormConfig } from "../../hooks";
-import { isSectionReadOnly } from "../../util";
 import { buildUID } from "react-searchkit";
 import { FormFeedbackPanel } from "../FormFeedback";
 
@@ -47,19 +46,12 @@ export const TabContent = ({ activeStep, sections, next, back }) => {
   const section = sections[activeStep];
   const contentRef = useRef(null);
 
-  const { dirty, values } = useFormikContext();
+  const { dirty } = useFormikContext();
   const { initialRecord } = useInitialRecord();
-  const reduxState = useSelector((state) => state);
 
-  // Read-only is a flag, not enforcement: it is evaluated against the
-  // section and handed to its component as `readOnly`.
+  // Read-only is a flag, not enforcement: it is evaluated against the section.
   // The form disables nothing, so a section that ignores the prop stays editable.
-  const readOnly = isSectionReadOnly(section, {
-    formikValues: values,
-    reduxState,
-    record,
-    initialRecord,
-  });
+  const readOnly = section?.readOnly;
 
   // Move focus to first focusable element in content when tab changes
   // When first input in a tab, is a dropdown, the behavior is not ideal i.e. it focuses and the dropdown extends

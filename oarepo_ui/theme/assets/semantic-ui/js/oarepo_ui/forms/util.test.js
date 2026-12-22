@@ -17,6 +17,7 @@ import {
   isSectionHidden,
   isSectionReadOnly,
   getVisibleSections,
+  resolveVisibleSections,
   resolveActiveSectionKey,
 } from "./util";
 
@@ -1133,7 +1134,10 @@ describe("isSectionHidden", () => {
       isSectionHidden(section, { ...empty, record: { is_published: true } })
     ).toBe(true);
     expect(
-      isSectionHidden(section, { ...empty, initialRecord: { is_published: true } })
+      isSectionHidden(section, {
+        ...empty,
+        initialRecord: { is_published: true },
+      })
     ).toBe(true);
   });
 
@@ -1315,6 +1319,45 @@ describe("getVisibleSections", () => {
   });
 });
 
+describe("resolveVisibleSections", () => {
+  const sections = [
+    { key: "basic" },
+    { key: "funding", hidden: true, readOnly: true },
+    { key: "community", readOnly: ({ record }) => !!record?.locked },
+    { key: "files", readOnly: true },
+  ];
+
+  it("drops hidden sections and resolves `readOnly` to a boolean", () => {
+    const result = resolveVisibleSections(sections, {
+      record: { locked: true },
+    });
+    expect(result.map(({ key, readOnly }) => [key, readOnly])).toEqual([
+      ["basic", false],
+      ["community", true],
+      ["files", true],
+    ]);
+  });
+
+  it("evaluates `readOnly` again on every call", () => {
+    const readOnlyFor = (locked) =>
+      resolveVisibleSections(sections, { record: { locked } })[1].readOnly;
+    expect(readOnlyFor(false)).toBe(false);
+    expect(readOnlyFor(true)).toBe(true);
+    expect(readOnlyFor(false)).toBe(false);
+  });
+
+  it("does not change the configured sections", () => {
+    const { readOnly } = sections[2];
+    resolveVisibleSections(sections, { record: { locked: true } });
+    expect(sections[2].readOnly).toBe(readOnly);
+    expect(sections[0]).not.toHaveProperty("readOnly");
+  });
+
+  it("returns nothing when there are no sections", () => {
+    expect(resolveVisibleSections()).toEqual([]);
+  });
+});
+
 describe("resolveActiveSectionKey", () => {
   // The form as configured, visible and hidden sections alike, in form order.
   const all = [
@@ -1333,13 +1376,21 @@ describe("resolveActiveSectionKey", () => {
       // hidden, so "license" is now at index 2: still "license", not a step back.
       expect(visible("basic", "funding", "files", "license").length).toBe(4);
       expect(
-        resolveActiveSectionKey(all, visible("basic", "files", "license"), "license")
+        resolveActiveSectionKey(
+          all,
+          visible("basic", "files", "license"),
+          "license"
+        )
       ).toBe("license");
     });
 
     it("stays active when a section before it appeared and its index shifted", () => {
       expect(
-        resolveActiveSectionKey(all, visible("basic", "funding", "files"), "files")
+        resolveActiveSectionKey(
+          all,
+          visible("basic", "funding", "files"),
+          "files"
+        )
       ).toBe("files");
       expect(
         resolveActiveSectionKey(all, visible(...all.map((s) => s.key)), "files")
@@ -1348,7 +1399,11 @@ describe("resolveActiveSectionKey", () => {
 
     it("stays active when a section after it changed position", () => {
       expect(
-        resolveActiveSectionKey(all, visible("basic", "funding", "files"), "basic")
+        resolveActiveSectionKey(
+          all,
+          visible("basic", "funding", "files"),
+          "basic"
+        )
       ).toBe("basic");
     });
   });
@@ -1358,7 +1413,11 @@ describe("resolveActiveSectionKey", () => {
       // The active last section disappeared: land on what is left of the form
       // instead of pointing past its end.
       expect(
-        resolveActiveSectionKey(all, visible("basic", "funding", "files"), "license")
+        resolveActiveSectionKey(
+          all,
+          visible("basic", "funding", "files"),
+          "license"
+        )
       ).toBe("files");
     });
 
@@ -1419,9 +1478,9 @@ describe("resolveActiveSectionKey", () => {
 
   describe("nothing usable to track", () => {
     it("falls back to the first visible section when nothing is tracked", () => {
-      expect(resolveActiveSectionKey(all, visible("basic", "files"), null)).toBe(
-        "basic"
-      );
+      expect(
+        resolveActiveSectionKey(all, visible("basic", "files"), null)
+      ).toBe("basic");
       expect(
         resolveActiveSectionKey(all, visible("files", "license"), undefined)
       ).toBe("files");
@@ -1429,7 +1488,11 @@ describe("resolveActiveSectionKey", () => {
 
     it("falls back to the first visible section for an unknown key", () => {
       expect(
-        resolveActiveSectionKey(all, visible("basic", "files"), "does-not-exist")
+        resolveActiveSectionKey(
+          all,
+          visible("basic", "files"),
+          "does-not-exist"
+        )
       ).toBe("basic");
     });
 
@@ -1452,7 +1515,9 @@ describe("resolveActiveSectionKey", () => {
       { key: "license" },
     ];
     const before = getVisibleSections(sections, context);
-    expect(resolveActiveSectionKey(sections, before, "license")).toBe("license");
+    expect(resolveActiveSectionKey(sections, before, "license")).toBe(
+      "license"
+    );
 
     const after = getVisibleSections(sections, {
       record: { is_published: false, files_disabled: true },

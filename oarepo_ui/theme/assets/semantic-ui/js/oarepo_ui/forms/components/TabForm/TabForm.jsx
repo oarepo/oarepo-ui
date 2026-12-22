@@ -1,7 +1,13 @@
 // SPDX-FileCopyrightText: 2026 CESNET z.s.p.o.
 // SPDX-License-Identifier: MIT
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
 import PropTypes from "prop-types";
 import { i18next } from "@translations/oarepo_ui/i18next";
 import { Grid, Header, Message, Transition } from "semantic-ui-react";
@@ -26,7 +32,7 @@ import {
 } from "@js/invenio_rdm_records";
 import { PublishButton } from "../PublishButton";
 import { useFormikContext } from "formik";
-import { getVisibleSections, resolveActiveSectionKey } from "../../util";
+import { resolveVisibleSections, resolveActiveSectionKey } from "../../util";
 
 export const TabForm = ({ sections = [] }) => {
   const dispatch = useDispatch();
@@ -59,9 +65,10 @@ export const TabForm = ({ sections = [] }) => {
   // Everything downstream as the tab menu, the step bar, the rendered content, the
   // error panel and next/back - receives this filtered list, so `activeStep`
   // always indexes into the visible sections and never into a hidden one.
+  // We also compute if the given section is `readOnly`, this behaviour is used and explained in `TabContent.jsx`.
   const visibleSections = useMemo(
     () =>
-      getVisibleSections(sections, {
+      resolveVisibleSections(sections, {
         formikValues: values,
         reduxState,
         record,
@@ -220,15 +227,22 @@ export const TabForm = ({ sections = [] }) => {
     return (
       <Message data-testid="tab-form-no-sections">
         <Message.Header>{i18next.t("No sections defined")}</Message.Header>
-        <p>{i18next.t("Please provide at least one section to render the TabForm.")}</p>
+        <p>
+          {i18next.t(
+            "Please provide at least one section to render the TabForm."
+          )}
+        </p>
       </Message>
     );
-  }
-  else if (visibleSections.length === 0) {
+  } else if (visibleSections.length === 0) {
     return (
       <Message data-testid="tab-form-no-visible-sections">
         <Message.Header>{i18next.t("No sections visible")}</Message.Header>
-        <p>{i18next.t("All sections are hidden, at least one section should be visible to render the TabForm.")}</p>
+        <p>
+          {i18next.t(
+            "All sections are hidden, at least one section should be visible to render the TabForm."
+          )}
+        </p>
       </Message>
     );
   }
