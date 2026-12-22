@@ -11,7 +11,8 @@ import { useFormTabs, useFieldData, useFormFeedback } from "../../hooks";
 import {
   findSectionIndexForFieldPath,
   isErrorObject,
-  flattenToPathValueArray,
+  getFieldErrors,
+  getBackendErrorMessage,
 } from "../../util";
 import {
   DISCARD_PID_FAILED,
@@ -217,12 +218,12 @@ export const FormFeedback = ({ actions = {}, sections = [] }) => {
   const { activeStep, setActiveStep } = useFormTabs() || {};
   const timeoutRef = useRef(null);
   const allActions = { ...ACTIONS, ...actions };
-  const flattenedErrors = flattenToPathValueArray(errors);
+  const flattenedErrors = getFieldErrors(errors);
   const feedbackType = _get(allActions, [actionState, "feedback"]);
   const color = FEEDBACK_COLORS[feedbackType];
 
   const message = _get(allActions, [actionState, "message"]);
-  const backendErrorMessage = errors.message || errors._schema;
+  const backendErrorMessage = getBackendErrorMessage(errors);
   const headerMessage = formFeedbackMessage || backendErrorMessage || message;
 
   useEffect(() => {
@@ -307,7 +308,7 @@ export const FormFeedbackPanel = ({ actions = {}, sections = [] }) => {
   const dialogRef = useRef(null);
   const allActions = { ...ACTIONS, ...actions };
   const handleDismiss = useCallback(() => setDismissed(true), [setDismissed]);
-  const flattenedErrors = flattenToPathValueArray(errors);
+  const flattenedErrors = getFieldErrors(errors);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -318,7 +319,7 @@ export const FormFeedbackPanel = ({ actions = {}, sections = [] }) => {
 
   const message = _get(allActions, [actionState, "message"]);
   const feedbackType = _get(allActions, [actionState, "feedback"]);
-  const backendErrorMessage = errors.message || errors._schema;
+  const backendErrorMessage = getBackendErrorMessage(errors);
   const headerMessage = formFeedbackMessage || backendErrorMessage || message;
   const hasErrors = flattenedErrors?.length > 0;
 
