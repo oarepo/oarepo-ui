@@ -28,6 +28,7 @@ from flask_resources import (
 )
 from flask_security import login_required
 from idutils.normalizers import to_url
+from invenio_access.permissions import system_identity
 from invenio_app_rdm.records_ui.views.decorators import no_cache_response
 from invenio_app_rdm.records_ui.views.deposits import (
     get_actual_files_quota,
@@ -42,7 +43,9 @@ from invenio_communities.communities.resources.serializer import (
 )
 from invenio_communities.errors import CommunityDeletedError
 from invenio_communities.proxies import current_communities
+from invenio_i18n import get_locale
 from invenio_i18n import gettext as _
+from invenio_pidstore.errors import PIDDoesNotExistError
 from invenio_previewer import current_previewer
 from invenio_previewer.extensions import default as default_previewer
 from invenio_rdm_records.records.systemfields.access.access_settings import (
@@ -57,7 +60,9 @@ from invenio_records_resources.services.errors import (
 )
 from invenio_stats.proxies import current_stats
 from invenio_users_resources.proxies import current_user_resources
+from invenio_vocabularies.proxies import current_service as vocabulary_service
 from marshmallow import ValidationError
+from marshmallow_utils.fields.babel import gettext_from_dict
 from oarepo_runtime.api import ExportEngine, ExportRepresentation
 from oarepo_runtime.typing import record_from_result
 from werkzeug import Response
@@ -104,6 +109,21 @@ if TYPE_CHECKING:
 
 
 log = logging.getLogger(__name__)
+
+
+def removal_reason_title(reason_id: str) -> str:
+    """Return the localized title of a removal reason (the `removalreasons` vocabulary).
+
+    :param reason_id: Id of the removal reason, e.g. "spam".
+    :return: The title in the current locale, or the id if the vocabulary has no such entry.
+    """
+    try:
+        reason = vocabulary_service.read(system_identity, ("removalreasons", reason_id))
+    except PIDDoesNotExistError:
+        return reason_id
+    return gettext_from_dict(
+        reason.to_dict()["title"], get_locale(), current_app.config.get("BABEL_DEFAULT_LOCALE", "en")
+    )
 
 
 class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
@@ -870,6 +890,9 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
 
         # TODO: convert this into a marshmallow schema
         record_tombstone = record_dict.get("tombstone", None)
+        if record_tombstone and not record_tombstone.get("is_visible", True):
+            # a hidden tombstone is not shown, as in InvenioRDM's record_tombstone_error
+            return not_found_error(error)
         record_doi = record_dict.get("pids", {}).get("doi", {}).get("identifier", None)
         if record_doi:
             record_doi = to_url(record_doi, "doi", url_scheme="https")
@@ -879,7 +902,7 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
         tombstone_dict = {}
         if record_tombstone:
             tombstone_dict = {
-                "Removal reason": record_tombstone["removal_reason"]["id"],
+                "Removal reason": removal_reason_title(record_tombstone["removal_reason"]["id"]),
                 "Note": record_tombstone.get("note", ""),
                 "Citation text": record_tombstone["citation_text"],
                 "URL": tombstone_url,
@@ -891,9 +914,12 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
             "tombstone": tombstone_dict,
             "model_name": self.config.model_name,
         }
-        return current_oarepo_ui.catalog.render(
-            self.get_jinjax_macro("tombstone", default_macro="Tombstone"),
-            **tombstone_render_kwargs,
+        return (
+            current_oarepo_ui.catalog.render(
+                self.get_jinjax_macro("tombstone", default_macro="Tombstone"),
+                **tombstone_render_kwargs,
+            ),
+            HTTPStatus.GONE,
         )
 
     def not_found(
@@ -914,9 +940,12 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
             "pid": pid_value,
             "model_name": self.config.model_name,
         }
-        return current_oarepo_ui.catalog.render(
-            self.get_jinjax_macro("not_found", default_macro="NotFound"),
-            **not_found_render_kwargs,
+        return (
+            current_oarepo_ui.catalog.render(
+                self.get_jinjax_macro("not_found", default_macro="NotFound"),
+                **not_found_render_kwargs,
+            ),
+            HTTPStatus.NOT_FOUND,
         )
 
     def record_permission_denied_error(
