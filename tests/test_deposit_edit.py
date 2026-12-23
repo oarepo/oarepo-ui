@@ -88,3 +88,45 @@ def test_deposit_edit(
 
         for key, value in expected_permissions.items():
             assert response["permissions"].get(key) == value
+
+
+def test_deposit_edit_without_community(app, record_service, logged_client, users, draft_factory, extra_entry_points):
+    """Test that no community is preselected for a draft that does not belong to one."""
+    draft = draft_factory(users[0].identity)
+
+    with logged_client(users[0]).get(f"/simple-model/uploads/{draft['id']}") as resp:
+        assert resp.status_code == 200
+        response = json.loads(resp.text)
+
+        assert response["community"] is None
+        assert response["community_ui"] is None
+        assert response["preselectedCommunity"] is None
+
+
+def test_deposit_edit_with_community(
+    app, record_service, logged_client, draft_factory, extra_entry_points, community, community_owner
+):
+    """Test that preselectedCommunity is set for a draft which belongs to a community."""
+    draft = draft_factory(community_owner.identity)
+    # a draft gets a community through a community-submission review, which is what the
+    # edit page reads (expanded.parent.review.receiver)
+    record_service.review.update(
+        community_owner.identity,
+        draft["id"],
+        {"receiver": {"community": str(community.id)}, "type": "community-submission"},
+    )
+
+    with logged_client(community_owner).get(f"/simple-model/uploads/{draft['id']}") as resp:
+        assert resp.status_code == 200
+        response = json.loads(resp.text)
+
+        # Check that community data is present
+        assert response["community"] is not None
+        assert response["community_ui"] is not None
+        assert response["preselectedCommunity"] is not None
+
+        # Check that preselectedCommunity matches community_ui
+        assert response["preselectedCommunity"] == response["community_ui"]
+
+        # Check community metadata
+        assert response["community_ui"]["slug"] == community.slug
