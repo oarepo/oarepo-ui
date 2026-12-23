@@ -1591,3 +1591,17 @@ msgstr ""
 #: /Users/m/Workspaces/repositories/feat-convert-old-catchall/oarepo-ui/oarepo_ui/templates/oarepo_ui/export_error.html:33
 msgid "Back to the record"
 msgstr "Zpět na záznam"
+
+msgid "No sections defined"
+msgstr "Nejsou definované žádné sekce"
+
+msgid "Please provide at least one section to render the TabForm."
+msgstr "Pro vykreslení formuláře poskytněte alespoň jednu sekci."
+
+msgid "No sections visible"
+msgstr "Žádné sekce nejsou viditelné"
+
+msgid ""
+"All sections are hidden, at least one section should be visible to render "
+"the TabForm."
+msgstr "Všechny sekce jsou skryté, pro vykreslení formuláře musí být alespoň jedna sekce viditelná."   

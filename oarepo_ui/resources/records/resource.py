@@ -602,6 +602,7 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
             "community_ui": community_ui,
             "community_use_jinja_header": False,
             "files": files_dict,
+            "preselectedCommunity": community_ui,
             "searchbar_config": {
                 "searchUrl": url_for(f"{self.config.blueprint_name}.search"),
             },

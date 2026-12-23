@@ -242,6 +242,140 @@ export const findSectionIndexForFieldPath = (sections, fieldPath) => {
 };
 
 /**
+ * Tells whether a section is currently hidden.
+ *
+ * `hidden` can be a boolean, or a function receiving
+ * `{ formikValues, reduxState, record, initialRecord }` and returning a
+ * boolean. The function form is evaluated on every render, so a section can be
+ * shown or hidden as the user fills in the form.
+ *
+ * @param {{hidden?: boolean|function}} section - Section definition
+ * @param {object} context - Evaluation context passed to a function `hidden`
+ * @returns {boolean} True when the section must not be rendered
+ *
+ * @example
+ * isSectionHidden({ hidden: true }); // true
+ * isSectionHidden(
+ *   { hidden: ({ formikValues }) => !formikValues.metadata?.funders?.length },
+ *   { formikValues: { metadata: {} } }
+ * ); // true
+ */
+export const isSectionHidden = (section, context = {}) => {
+  if (!section?.hidden) return false;
+  if (typeof section.hidden === "function") return !!section.hidden(context);
+  return !!section.hidden;
+};
+
+/**
+ * Filters out the sections that are currently hidden.
+ *
+ * The returned array is what `TabForm` uses as the source of truth for tab
+ * ordering, so `activeStep` always indexes into visible sections. Keep that
+ * in mind when you pass `activeStep` together with a section list around -
+ * always use the same (filtered) list.
+ *
+ * @param {Array<object>} sections - Array of section definitions
+ * @param {object} context - Evaluation context passed to a function `hidden`
+ * @returns {Array<object>} Sections that should be rendered, in the original order
+ */
+export const getVisibleSections = (sections = [], context = {}) =>
+  sections.filter((section) => !isSectionHidden(section, context));
+
+/**
+ * Resolves which visible section should be on screen.
+ *
+ * `TabForm` tracks the section the user is looking at by its `key` and turns
+ * that key into a position with this function, so a position is never stored
+ * anywhere. Positions shift whenever a section before the active one is shown
+ * or hidden.
+ *
+ * The tracked section is visible, so it stays active, wherever it now sits in the
+ * visible list.
+ *
+ * If it is hidden, or was never a section of this form (e.g. a
+ * `?tab=` deep link to a hidden section), then the visible section closest to where
+ * it used to be is chosen, preferring the one before it.
+ *
+ * Nothing is tracked - the first one visible section is selected. Nothing is visible - `null`.
+ *
+ * @param {Array<{key: string}>} sections - All sections, in form order
+ * @param {Array<{key: string}>} visibleSections - Sections currently rendered
+ * @param {?string} activeKey - Key tracked as active, or null when unset
+ * @returns {?string} Key of the section to show, or null when nothing is visible
+ *
+ * @example
+ * const all = [{ key: "basic" }, { key: "files" }, { key: "license" }];
+ * // "files" got hidden, so "license" moved from index 2 to 1 - it stays active
+ * resolveActiveSectionKey(all, [{ key: "basic" }, { key: "license" }], "license");
+ * // the active last section got hidden - step back to the closest visible one
+ * resolveActiveSectionKey(all, [{ key: "basic" }, { key: "files" }], "license");
+ */
+export const resolveActiveSectionKey = (
+  sections = [],
+  visibleSections = [],
+  activeKey = null
+) => {
+  if (visibleSections.length === 0) return null;
+
+  const visibleKeys = new Set(visibleSections.map((section) => section.key));
+  if (visibleKeys.has(activeKey)) return activeKey;
+
+  const position = sections.findIndex((section) => section.key === activeKey);
+  if (position !== -1) {
+    for (let offset = 1; offset < sections.length; offset += 1) {
+      const before = sections[position - offset];
+      if (before && visibleKeys.has(before.key)) return before.key;
+      const after = sections[position + offset];
+      if (after && visibleKeys.has(after.key)) return after.key;
+    }
+  }
+
+  return visibleSections[0].key;
+};
+
+/**
+ * Tells whether a section is currently read-only.
+ *
+ * `readOnly` can be a boolean, or a function receiving
+ * `{ formikValues, reduxState, record, initialRecord }` and returning a
+ * boolean. Nothing is hidden or disabled by it: the section is still rendered and its values stay in the form.
+ *
+ * `TabContent` evaluates it and passes the result to the section component as the `readOnly`
+ * prop, and the section decides what read-only looks like. A section that
+ * ignores the prop stays editable.
+ *
+ * @param {{readOnly?: boolean|function}} section - Section definition
+ * @param {object} context - Evaluation context passed to a function `readOnly`
+ * @returns {boolean} True when the section should render itself as read-only
+ *
+ * @example
+ * isSectionReadOnly({ readOnly: true }); // true
+ * isSectionReadOnly(
+ *   { readOnly: ({ record }) => record?.is_published },
+ *   { record: { is_published: true } }
+ * ); // true
+ */
+export const isSectionReadOnly = (section, context = {}) => {
+  if (!section?.readOnly) return false;
+  if (typeof section.readOnly === "function") {
+    return !!section.readOnly(context);
+  }
+  return !!section.readOnly;
+};
+
+/**
+ * Iterates through sections, filters out hidden sections and for the visible sections computes if section is read-only or not.
+ * @param {*} sections - Sections
+ * @param {*} context - Evaluation context passed to a function `readOnly`
+ * @returns visible sections with resolved `readOnly` field
+ */
+export const resolveVisibleSections = (sections = [], context = {}) =>
+  getVisibleSections(sections, context).map((section) => ({
+    ...section,
+    readOnly: isSectionReadOnly(section, context),
+  }));
+
+/**
  * Checks if an object is an error leaf node in the new error format.
  * New format errors have `message`, `severity`, and `description` properties.
  *

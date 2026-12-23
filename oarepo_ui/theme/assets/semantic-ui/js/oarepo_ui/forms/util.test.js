@@ -14,6 +14,11 @@ import {
   isObjectFilled,
   computeSectionCompletion,
   computeFilesSectionCompletion,
+  isSectionHidden,
+  isSectionReadOnly,
+  getVisibleSections,
+  resolveVisibleSections,
+  resolveActiveSectionKey,
 } from "./util";
 
 describe("findSectionIndexForFieldPath", () => {
@@ -1061,5 +1066,463 @@ describe("hasBlockingErrors", () => {
         metadata: { title: "Required" },
       })
     ).toBe(true);
+  });
+});
+
+describe("isSectionHidden", () => {
+  it("shows a section that does not say otherwise", () => {
+    expect(isSectionHidden({ key: "basic" })).toBe(false);
+    expect(isSectionHidden({ key: "basic", hidden: false })).toBe(false);
+    expect(isSectionHidden(undefined)).toBe(false);
+    expect(isSectionHidden(null)).toBe(false);
+    expect(isSectionHidden()).toBe(false);
+  });
+
+  it("hides on a static `hidden: true`", () => {
+    expect(isSectionHidden({ key: "files", hidden: true })).toBe(true);
+  });
+
+  it("answers with a real boolean, whatever `hidden` holds", () => {
+    expect(isSectionHidden({ hidden: "yes" })).toBe(true);
+    expect(isSectionHidden({ hidden: 0 })).toBe(false);
+    expect(isSectionHidden({ hidden: "" })).toBe(false);
+    expect(isSectionHidden({ hidden: null })).toBe(false);
+    expect(isSectionHidden({ hidden: () => "truthy" })).toBe(true);
+    expect(isSectionHidden({ hidden: () => undefined })).toBe(false);
+  });
+
+  it("hands the evaluation context to a function `hidden`", () => {
+    const context = {
+      formikValues: { metadata: { funder: "GA" } },
+      reduxState: { deposit: { record: {} } },
+      record: { is_published: true },
+      initialRecord: { is_draft: true },
+    };
+    const hidden = jest.fn(() => true);
+    isSectionHidden({ hidden }, context);
+    expect(hidden).toHaveBeenCalledWith(context);
+  });
+
+  it("reads the pieces a section is meant to decide on", () => {
+    const section = {
+      hidden: ({ formikValues, reduxState, record, initialRecord }) =>
+        !!formikValues.metadata?.funders?.length ||
+        !!Object.keys(reduxState.deposit.files?.entries ?? {}).length ||
+        !!record?.is_published ||
+        !!initialRecord?.is_published,
+    };
+    const empty = {
+      formikValues: { metadata: {} },
+      reduxState: { deposit: {} },
+      record: {},
+      initialRecord: {},
+    };
+    expect(isSectionHidden(section, empty)).toBe(false);
+    expect(
+      isSectionHidden(section, {
+        ...empty,
+        formikValues: { metadata: { funders: [{ id: "GA" }] } },
+      })
+    ).toBe(true);
+    expect(
+      isSectionHidden(section, {
+        ...empty,
+        reduxState: { deposit: { files: { entries: { a: {} } } } },
+      })
+    ).toBe(true);
+    expect(
+      isSectionHidden(section, { ...empty, record: { is_published: true } })
+    ).toBe(true);
+    expect(
+      isSectionHidden(section, {
+        ...empty,
+        initialRecord: { is_published: true },
+      })
+    ).toBe(true);
+  });
+
+  it("decides again on every call, so a section can change while the form is open", () => {
+    // this is what makes a section hide under the user mid-edit
+    const section = {
+      hidden: ({ record }) => !!record?.files_disabled,
+    };
+    expect(isSectionHidden(section, { record: {} })).toBe(false);
+    expect(isSectionHidden(section, { record: { files_disabled: true } })).toBe(
+      true
+    );
+    expect(isSectionHidden(section, { record: {} })).toBe(false);
+  });
+
+  it("evaluates a function `hidden` against an empty context when none is given", () => {
+    expect(isSectionHidden({ hidden: ({ record }) => !!record?.gone })).toBe(
+      false
+    );
+  });
+});
+
+describe("isSectionReadOnly", () => {
+  it("leaves a section that does not say otherwise editable", () => {
+    expect(isSectionReadOnly({ key: "basic" })).toBe(false);
+    expect(isSectionReadOnly({ key: "basic", readOnly: false })).toBe(false);
+    expect(isSectionReadOnly(undefined)).toBe(false);
+    expect(isSectionReadOnly(null)).toBe(false);
+    expect(isSectionReadOnly()).toBe(false);
+  });
+
+  it("marks a section read-only on a static `readOnly: true`", () => {
+    expect(isSectionReadOnly({ key: "community", readOnly: true })).toBe(true);
+  });
+
+  it("answers with a real boolean, whatever `readOnly` holds", () => {
+    expect(isSectionReadOnly({ readOnly: "yes" })).toBe(true);
+    expect(isSectionReadOnly({ readOnly: 0 })).toBe(false);
+    expect(isSectionReadOnly({ readOnly: "" })).toBe(false);
+    expect(isSectionReadOnly({ readOnly: null })).toBe(false);
+    expect(isSectionReadOnly({ readOnly: () => "truthy" })).toBe(true);
+    expect(isSectionReadOnly({ readOnly: () => undefined })).toBe(false);
+  });
+
+  it("hands a function `readOnly` the same context `hidden` gets", () => {
+    const context = {
+      formikValues: { metadata: {} },
+      reduxState: { deposit: {} },
+      record: { is_published: false },
+      initialRecord: { is_draft: true },
+    };
+    const readOnly = jest.fn(() => true);
+    isSectionReadOnly({ readOnly }, context);
+    expect(readOnly).toHaveBeenCalledWith(context);
+  });
+
+  it("reads the pieces a section is meant to decide on", () => {
+    const section = {
+      readOnly: ({ formikValues, reduxState, record, initialRecord }) =>
+        !!formikValues.metadata?.review?.locked ||
+        !!reduxState.deposit.review?.locked ||
+        !!record?.is_published ||
+        !!initialRecord?.is_published,
+    };
+    const empty = {
+      formikValues: { metadata: {} },
+      reduxState: { deposit: {} },
+      record: {},
+      initialRecord: {},
+    };
+    const withFormik = {
+      ...empty,
+      formikValues: { metadata: { review: { locked: true } } },
+    };
+    const withRedux = {
+      ...empty,
+      reduxState: { deposit: { review: { locked: true } } },
+    };
+    expect(isSectionReadOnly(section, empty)).toBe(false);
+    expect(isSectionReadOnly(section, withFormik)).toBe(true);
+    expect(isSectionReadOnly(section, withRedux)).toBe(true);
+    expect(
+      isSectionReadOnly(section, { ...empty, record: { is_published: true } })
+    ).toBe(true);
+    expect(
+      isSectionReadOnly(section, {
+        ...empty,
+        initialRecord: { is_published: true },
+      })
+    ).toBe(true);
+  });
+
+  it("decides again on every call, so a section can lock while the form is open", () => {
+    // how ccmm's community section behaves: editable until the community is
+    // decided, then read-only, without the form being re-mounted
+    const section = {
+      readOnly: ({ reduxState }) => !!reduxState.deposit.review?.locked,
+    };
+    const open = { reduxState: { deposit: {} } };
+    const locked = { reduxState: { deposit: { review: { locked: true } } } };
+    expect(isSectionReadOnly(section, open)).toBe(false);
+    expect(isSectionReadOnly(section, locked)).toBe(true);
+    expect(isSectionReadOnly(section, open)).toBe(false);
+  });
+
+  it("evaluates a function `readOnly` against an empty context when none is given", () => {
+    expect(
+      isSectionReadOnly({ readOnly: ({ record }) => !!record?.is_published })
+    ).toBe(false);
+  });
+
+  it("hides nothing: a read-only section stays visible and stays active", () => {
+    // the documented difference from `hidden` - read-only is a flag handed to
+    // the section component, not a filter on the form
+    const sections = [{ key: "basic" }, { key: "community", readOnly: true }];
+    const visible = getVisibleSections(sections);
+    expect(visible.map((s) => s.key)).toEqual(["basic", "community"]);
+    expect(resolveActiveSectionKey(sections, visible, "community")).toBe(
+      "community"
+    );
+  });
+
+  it("yields to `hidden`, which drops the section whatever it says about editing", () => {
+    const section = { key: "dmp", readOnly: true, hidden: true };
+    expect(isSectionReadOnly(section)).toBe(true);
+    expect(isSectionHidden(section)).toBe(true);
+    expect(getVisibleSections([section])).toEqual([]);
+  });
+});
+
+describe("getVisibleSections", () => {
+  const sections = [
+    { key: "basic" },
+    { key: "funding", hidden: true },
+    { key: "files" },
+    { key: "license", hidden: ({ record }) => !!record?.license_disabled },
+  ];
+
+  it("keeps the sections that are not hidden, in form order", () => {
+    // with no context to evaluate against, a record-based predicate sees no
+    // record and so hides nothing
+    expect(getVisibleSections(sections).map((s) => s.key)).toEqual([
+      "basic",
+      "files",
+      "license",
+    ]);
+  });
+
+  it("hands back the very same section objects, not copies", () => {
+    expect(getVisibleSections(sections)[1]).toBe(sections[2]);
+  });
+
+  it("re-filters when the context changes", () => {
+    const withLicense = getVisibleSections(sections, {
+      record: { license_disabled: true },
+    });
+    expect(withLicense.map((s) => s.key)).toEqual(["basic", "files"]);
+    const withoutLicense = getVisibleSections(sections, {
+      record: { license_disabled: false },
+    });
+    expect(withoutLicense.map((s) => s.key)).toEqual([
+      "basic",
+      "files",
+      "license",
+    ]);
+  });
+
+  it("can empty the form, which TabForm reports instead of rendering tabs", () => {
+    const allHidden = sections.map((s) => ({
+      ...s,
+      hidden: true,
+    }));
+    expect(getVisibleSections(allHidden)).toEqual([]);
+  });
+
+  it("returns nothing when there are no sections at all", () => {
+    expect(getVisibleSections()).toEqual([]);
+    expect(getVisibleSections([])).toEqual([]);
+  });
+});
+
+describe("resolveVisibleSections", () => {
+  const sections = [
+    { key: "basic" },
+    { key: "funding", hidden: true, readOnly: true },
+    { key: "community", readOnly: ({ record }) => !!record?.locked },
+    { key: "files", readOnly: true },
+  ];
+
+  it("drops hidden sections and resolves `readOnly` to a boolean", () => {
+    const result = resolveVisibleSections(sections, {
+      record: { locked: true },
+    });
+    expect(result.map(({ key, readOnly }) => [key, readOnly])).toEqual([
+      ["basic", false],
+      ["community", true],
+      ["files", true],
+    ]);
+  });
+
+  it("evaluates `readOnly` again on every call", () => {
+    const readOnlyFor = (locked) =>
+      resolveVisibleSections(sections, { record: { locked } })[1].readOnly;
+    expect(readOnlyFor(false)).toBe(false);
+    expect(readOnlyFor(true)).toBe(true);
+    expect(readOnlyFor(false)).toBe(false);
+  });
+
+  it("does not change the configured sections", () => {
+    const { readOnly } = sections[2];
+    resolveVisibleSections(sections, { record: { locked: true } });
+    expect(sections[2].readOnly).toBe(readOnly);
+    expect(sections[0]).not.toHaveProperty("readOnly");
+  });
+
+  it("returns nothing when there are no sections", () => {
+    expect(resolveVisibleSections()).toEqual([]);
+  });
+});
+
+describe("resolveActiveSectionKey", () => {
+  // The form as configured, visible and hidden sections alike, in form order.
+  const all = [
+    { key: "basic" },
+    { key: "funding" },
+    { key: "files" },
+    { key: "license" },
+  ];
+  // The same form with some sections currently hidden, as `getVisibleSections`
+  // would hand it to `TabForm`.
+  const visible = (...keys) => all.filter((s) => keys.includes(s.key));
+
+  describe("the tracked section is still visible", () => {
+    it("stays active when a section before it got hidden and its index shifted", () => {
+      // The user is on "license" (index 3) and reads on it. "funding" gets
+      // hidden, so "license" is now at index 2: still "license", not a step back.
+      expect(visible("basic", "funding", "files", "license").length).toBe(4);
+      expect(
+        resolveActiveSectionKey(
+          all,
+          visible("basic", "files", "license"),
+          "license"
+        )
+      ).toBe("license");
+    });
+
+    it("stays active when a section before it appeared and its index shifted", () => {
+      expect(
+        resolveActiveSectionKey(
+          all,
+          visible("basic", "funding", "files"),
+          "files"
+        )
+      ).toBe("files");
+      expect(
+        resolveActiveSectionKey(all, visible(...all.map((s) => s.key)), "files")
+      ).toBe("files");
+    });
+
+    it("stays active when a section after it changed position", () => {
+      expect(
+        resolveActiveSectionKey(
+          all,
+          visible("basic", "funding", "files"),
+          "basic"
+        )
+      ).toBe("basic");
+    });
+  });
+
+  describe("the tracked section got hidden", () => {
+    it("steps back to the closest visible section", () => {
+      // The active last section disappeared: land on what is left of the form
+      // instead of pointing past its end.
+      expect(
+        resolveActiveSectionKey(
+          all,
+          visible("basic", "funding", "files"),
+          "license"
+        )
+      ).toBe("files");
+    });
+
+    it("prefers the section before over the one after", () => {
+      expect(
+        resolveActiveSectionKey(
+          all,
+          visible("basic", "funding", "license"),
+          "files"
+        )
+      ).toBe("funding");
+    });
+
+    it("steps forward when there is nothing before it", () => {
+      expect(
+        resolveActiveSectionKey(
+          all,
+          visible("funding", "files", "license"),
+          "basic"
+        )
+      ).toBe("funding");
+    });
+
+    it("jumps over several newly hidden sections at once", () => {
+      // only the closest visible section wins, however far away it is
+      expect(resolveActiveSectionKey(all, visible("license"), "basic")).toBe(
+        "license"
+      );
+      expect(
+        resolveActiveSectionKey(all, visible("files", "license"), "funding")
+      ).toBe("files");
+      // and the closer side wins over the nearer-in-name one: "license" is one
+      // section away from "files", "basic" is two
+      expect(
+        resolveActiveSectionKey(all, visible("basic", "license"), "files")
+      ).toBe("license");
+    });
+
+    it("resolves a ?tab= deep link to a hidden section to its neighbour", () => {
+      expect(
+        resolveActiveSectionKey(all, visible("basic", "files"), "funding")
+      ).toBe("basic");
+    });
+
+    it("keeps the user where the fallback put them when the section comes back", () => {
+      // `TabForm` stores the resolved key, so a section that is hidden and shown
+      // again does not teleport the user away from the one they moved to.
+      const stepped = resolveActiveSectionKey(
+        all,
+        visible("basic", "funding", "files"),
+        "license"
+      );
+      expect(stepped).toBe("files");
+      const allAgain = visible(...all.map((s) => s.key));
+      expect(resolveActiveSectionKey(all, allAgain, stepped)).toBe("files");
+    });
+  });
+
+  describe("nothing usable to track", () => {
+    it("falls back to the first visible section when nothing is tracked", () => {
+      expect(
+        resolveActiveSectionKey(all, visible("basic", "files"), null)
+      ).toBe("basic");
+      expect(
+        resolveActiveSectionKey(all, visible("files", "license"), undefined)
+      ).toBe("files");
+    });
+
+    it("falls back to the first visible section for an unknown key", () => {
+      expect(
+        resolveActiveSectionKey(
+          all,
+          visible("basic", "files"),
+          "does-not-exist"
+        )
+      ).toBe("basic");
+    });
+
+    it("returns null when no section is visible", () => {
+      expect(resolveActiveSectionKey(all, [], "basic")).toBeNull();
+    });
+
+    it("tolerates being called without arguments", () => {
+      expect(resolveActiveSectionKey()).toBeNull();
+    });
+  });
+
+  it("tracks the active section through a hide/show cycle driven by `hidden`", () => {
+    // The whole chain on its own: a section hides because of the record, the
+    // tracked key survives it and the section the user is on never changes.
+    const context = { record: { is_published: false } };
+    const sections = [
+      { key: "basic" },
+      { key: "files", hidden: ({ record }) => !!record?.files_disabled },
+      { key: "license" },
+    ];
+    const before = getVisibleSections(sections, context);
+    expect(resolveActiveSectionKey(sections, before, "license")).toBe(
+      "license"
+    );
+
+    const after = getVisibleSections(sections, {
+      record: { is_published: false, files_disabled: true },
+    });
+    expect(after.map((s) => s.key)).toEqual(["basic", "license"]);
+    expect(resolveActiveSectionKey(sections, after, "license")).toBe("license");
   });
 });
