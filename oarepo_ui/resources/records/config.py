@@ -265,7 +265,7 @@ class RecordsUIResourceConfig(UIResourceConfig):
         :param identity: User identity.
         :return: Dictionary of available facets.
         """
-        classes: list[type] = api_config.search.params_interpreters_cls
+        classes = api_config.search.params_interpreters_cls
         grouped_facets_param_class: type[GroupedFacetsParam] | None = next(
             (cls for cls in classes if inspect.isclass(cls) and issubclass(cls, GroupedFacetsParam)),
             None,
@@ -470,7 +470,7 @@ class RecordsUIResourceConfig(UIResourceConfig):
             ),
         }
         opts.update(kwargs)
-        return cast("dict[str, Any]", SearchAppConfig.generate(opts, **overrides))
+        return SearchAppConfig.generate(opts, **overrides)
 
     def custom_fields(self, **kwargs: Any) -> dict[str, Any]:
         """Return UI configuration for custom fields defined in the record class.

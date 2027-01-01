@@ -34,7 +34,7 @@ def pass_draft(
     ) -> Callable[Concatenate[RecordsUIResource, P], R]:
         @wraps(f)
         def view(self: RecordsUIResource, *args: P.args, **kwargs: P.kwargs) -> Any:
-            pid_value = kwargs.get("pid_value")
+            pid_value = cast("str", kwargs["pid_value"])
             try:
                 record_service = self.api_service
                 draft = record_service.read_draft(
@@ -79,7 +79,7 @@ def pass_draft_files[T: Callable](f: T) -> T:
     def view(self: RecordsUIResource, **kwargs: Any) -> Any:
         files_service = self.api_service.draft_files
         try:
-            pid_value = kwargs.get("pid_value")
+            pid_value = kwargs["pid_value"]
             files = files_service.list_files(id_=pid_value, identity=g.identity) if files_service else None
             kwargs["draft_files"] = files
         except PermissionDeniedError:

@@ -81,7 +81,8 @@ class UIComponentsResource[T: UIResourceConfig](Resource):
     #
     # Pluggable components
     #
-    config: T
+    # UIResourceConfig deliberately is not a flask-resources ResourceConfig
+    config: T  # ty: ignore[incompatible-attribute-override]
 
     def __init__(self, config: T) -> None:
         """Initialize the resource with its UI configuration."""

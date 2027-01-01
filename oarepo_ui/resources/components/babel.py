@@ -45,7 +45,7 @@ class BabelComponent[T: RecordsUIResourceConfig = RecordsUIResourceConfig](UIRes
             if loc.language in [lang["value"] for lang in locales]:
                 continue
 
-            option = {"value": loc.language, "text": loc.get_display_name()}
+            option = {"value": loc.language, "text": loc.get_display_name() or loc.language}
             locales.append(option)
 
         form_config.setdefault("current_locale", str(current_i18n.locale))

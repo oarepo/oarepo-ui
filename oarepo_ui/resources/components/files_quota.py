@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, override
 from flask import current_app
 from invenio_app_rdm.records_ui.utils import evaluate_quota_increase
 from invenio_app_rdm.records_ui.views.deposits import get_actual_files_quota
+from invenio_rdm_records.records.api import RDMDraft
 from invenio_rdm_records.views import file_transfer_type
 from invenio_records_resources.proxies import current_transfer_registry
 from oarepo_runtime.typing import record_from_result
@@ -84,7 +85,7 @@ class FilesQuotaAndTransferComponent[T: RecordsUIResourceConfig = RecordsUIResou
         """
         quota = deepcopy(current_app.config.get("APP_RDM_DEPOSIT_FORM_QUOTA", {}))
         max_file_size = current_app.config.get("RDM_FILES_DEFAULT_MAX_FILE_SIZE", None)
-        record = record_from_result(api_record)
+        record = record_from_result(api_record, RDMDraft)
         record_quota = get_actual_files_quota(record)
         if record_quota:
             quota["maxStorage"] = record_quota["quota_size"]
