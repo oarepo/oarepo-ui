@@ -1,9 +1,17 @@
 [rules]
+
 # Equivalent to mypy's `--ignore-missing-imports`: don't error on
 # third-party imports ty can't resolve (e.g. untyped/undeclared deps).
 import-not-found = "ignore"
+
 # Split out of import-not-found in ty 0.0.105.
 missing-module-member = "ignore"
+
+# Invenio expects subclasses to narrow the attributes of their parents, e.g.
+# `config: MyServiceConfig` in a service or `record_cls = MyRecord` in a config.
+# In theory that is unsafe, as code that only knows the parent could assign
+# another value, but these attributes are set once and never reassigned.
+incompatible-mutable-override = "ignore"
 
 [src]
 # Equivalent to mypy's `--exclude os-v2`. Needs the `**/.../**` form. ty's

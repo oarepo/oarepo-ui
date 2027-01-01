@@ -71,7 +71,7 @@ def pass_record_latest[T: Callable](f: T) -> T:
 
     @wraps(f)
     def view(self: RecordsUIResource, **kwargs: Any) -> Any:
-        pid_value = kwargs.get("pid_value")
+        pid_value = kwargs["pid_value"]
         record_latest = self.api_service.read_latest(id_=pid_value, identity=g.identity)
         kwargs["record"] = record_latest
         return f(self, **kwargs)

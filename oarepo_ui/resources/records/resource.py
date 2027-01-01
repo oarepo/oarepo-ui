@@ -416,7 +416,7 @@ class RecordsUIResource(UIResource[RecordsUIResourceConfig]):
         try:
             service = self.api_service
             if allow_draft:
-                return cast("RecordItem", service.read_draft(g.identity, pid_value, expand=True))
+                return service.read_draft(g.identity, pid_value, expand=True)
             if include_deleted and isinstance(service, RDMRecordService):
                 # only the RDM service's ``read`` supports deleted records
                 return cast(
